@@ -6,7 +6,7 @@ import { parts } from '../src/scene-text';
 import { tokens, firstDifference } from './export-words';
 import { noteWords } from './export-scriv-words';
 import { buildBook } from '../src/export/book';
-import { readStructure, type SourceItem } from '../src/export/roles';
+import { readLooseNotes, readStructure, type SourceItem } from '../src/export/roles';
 import { ok, eq, done } from './harness';
 
 /* Markdown and plain text into a binder (src/import/text.ts, manuscript.ts): what is made, and the word-for-word
@@ -67,7 +67,9 @@ const clean = `---\ntags: [novel]\n---\n# The Lighthouse\n\nBy Mara.\n\n## Chapt
 		const it: SourceItem = { kind: n.folder ? 'folder' : 'note', name: n.title, path: n.path, text: n.body, included: true, exportAs: props(text(plan, n.path))['export-as'], children: n.folder ? [] : undefined };
 		if (n.depth === 1) items.push(it); else items[items.length - 1].children?.push(it);
 	}
-	const exported = buildBook(items, { title: 'T', author: '', matter: false, structure: readStructure(binderProps(plan).structure) });
+	eq(binderProps(plan)['loose-notes'], 'each a chapter', 'clean: the binder says its loose notes are chapters, once');
+	ok(plan.notes.every((n) => !('export-as' in props(text(plan, n.path)))), 'clean: and no note is given a property to say it: each is its text alone');
+	const exported = buildBook(items, { title: 'T', author: '', matter: false, structure: readStructure(binderProps(plan).structure), looseNotes: readLooseNotes(binderProps(plan)['loose-notes']) });
 	eq(exported.sections.filter((x) => x.role === 'chapter').length, 3, 'clean: and exported, it is three chapters: the folder and the two notes beside it, not the two notes as one');
 	eq(JSON.stringify(binderProps(plan).contents), JSON.stringify(['Front matter/', 'Front matter/Title page', 'Chapter 1 - The jetty/', `Chapter 1 - The jetty/${names[3]}`, `Chapter 1 - The jetty/${names[4]}`, 'Chapter 2', 'Chapter 3']), 'clean: the binder’s order, a folder before what it holds');
 	ok(plan.notes[0].folder && plan.notes[0].path === 'Book/Book.md', 'clean: the first row is the binder’s own');

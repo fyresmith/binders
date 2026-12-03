@@ -359,8 +359,11 @@ export function planManuscript(read: ManuscriptRead, o: ManuscriptOptions): { pl
 	const hasParts = tops.some((t) => 'chapters' in t);
 	const structure: Structure = hasParts ? (chapterFolders.any ? 'parts-chapters' : 'parts') : chapterFolders.any ? 'chapters' : 'notes';
 	// (under "folders are chapters" the loose notes of the top level are scenes of one chapter, in export; a chapter of one scene here is a
-	// note among the folders, so it says it is a chapter)
-	if (structure === 'chapters') for (const n of plan.notes) if (n.level === 'chapter' && !n.folder && !n.path.slice(root.length + 1).includes('/')) plan.files.set(n.path, enc.encode(note({ 'export-as': 'chapter' }, n.body)));
+	// note among the folders, so it must be a chapter. When every loose note is one, the binder says so once, in Book details' "Notes
+	// outside a folder", and each note stays the writer's text alone; else each says it is a chapter itself)
+	const loose = structure === 'chapters' ? plan.notes.filter((n) => !n.folder && !n.out && n.path !== binderNote && !n.path.slice(root.length + 1).includes('/')) : [];
+	const looseChapters = loose.length > 0 && loose.every((n) => n.level === 'chapter');
+	if (!looseChapters) for (const n of loose) if (n.level === 'chapter') plan.files.set(n.path, enc.encode(note({ 'export-as': 'chapter' }, n.body)));
 
 	// ---- the original, and the binder note ----
 	if ('bytes' in read.origin || placed.size) {
@@ -384,7 +387,7 @@ export function planManuscript(read: ManuscriptRead, o: ManuscriptOptions): { pl
 	const report = `${from}\n\n${plan.warnings.length ? `## Import notes\n\n${plan.warnings.map((w) => `- ${escapeMarkdown(w)}`).join('\n')}\n` : ''}`;
 	makeNote(binderNote, name, '', true);
 	plan.files.delete(binderNote);
-	put(binderNote, note({ binder: 1, contents: contentsList, structure: STRUCTURES[structure][0] }, report));
+	put(binderNote, note({ binder: 1, contents: contentsList, structure: STRUCTURES[structure][0], ...(looseChapters ? { 'loose-notes': 'each a chapter' } : {}) }, report));
 	// the rows as the binder will list them: the binder's own first, and the folders outermost first as they have to be made
 	const sequence = new Map([...new Set([binderNote, ...order])].map((p, i) => [p, i]));
 	plan.notes.sort((a, b) => (sequence.get(a.path) ?? Infinity) - (sequence.get(b.path) ?? Infinity));
