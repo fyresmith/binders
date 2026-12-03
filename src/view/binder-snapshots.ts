@@ -420,7 +420,7 @@ export class FolderSnapshotsModal extends Modal {
 		const one = (r: Row, into: HTMLElement): HTMLElement => {
 			const item = into.createDiv({ cls: 'tree-item binders-folder-snapshots-row' });
 			const self = item.createDiv({ cls: 'tree-item-self is-clickable', attr: { tabindex: '0', role: 'treeitem' } });
-			const size = words.get(r), diff = marked && differs(r) ? said(r, this.shownOf(r)) : '';
+			const size = words.get(r), diff = marked && differs(r) ? said(r, this.shownNow(r)) : '';
 			if (r.kind === 'folder') {
 				self.addClass('mod-collapsible');
 				setIcon(self.createDiv({ cls: 'tree-item-icon collapse-icon' }), 'right-triangle');
@@ -511,7 +511,13 @@ export class FolderSnapshotsModal extends Modal {
 	/** A row as the window names it: a note that is in the folder now by its shown name (its title, if it has one), else
 	    the name the snapshot has. Folders and what is gone are named as they were. */
 	private shownOf(r: Row): string {
-		if (r.kind !== 'note' || !r.now) return r.name;
+		if (r.renamed) return r.name;
+		return this.shownNow(r);
+	}
+
+	/** A note's name as it is now (a renamed row says it after "now"). */
+	private shownNow(r: Row): string {
+		if (r.kind !== 'note' || !r.now) return r.renamed ?? r.name;
 		const f = this.app.vault.getAbstractFileByPath(`${this.folder.path}/${r.now.path}`);
 		return f instanceof TFile ? shownName(f) : r.name;
 	}
@@ -523,7 +529,7 @@ export class FolderSnapshotsModal extends Modal {
 		const e = (r.then ?? r.now), where = dirOf(e.path).split('/').filter((x) => x);
 		crumb.createSpan({ cls: 'binders-folder-snapshots-crumb-path', text: [...where, ''].join(' / ') });
 		crumb.createSpan({ cls: 'binders-folder-snapshots-crumb-name', text: this.shownOf(r) });
-		const diff = said(r, this.shownOf(r));
+		const diff = said(r, this.shownNow(r));
 		if (s && differs(r)) crumb.createSpan({ cls: 'binders-folder-snapshots-crumb-said', text: diff });
 		const before = parts(r.then?.text ?? '').body, after = parts(r.now?.text ?? '').body;
 		const text = r.then ? before : after;
@@ -555,7 +561,7 @@ export class FolderSnapshotsModal extends Modal {
 			const head = view.createEl(r.kind === 'folder' ? (r.depth ? 'h2' : 'h1') : 'h3', { cls: r.kind === 'folder' ? 'binders-folder-snapshots-read-folder' : 'binders-folder-snapshots-read-note' });
 			const name = this.shownOf(r);
 			if (c && r.gone) head.createEl('del', { text: name }); else if (c && r.fresh) head.createEl('ins', { text: name }); else head.setText(name);
-			if (c && differs(r)) head.createSpan({ cls: 'binders-folder-snapshots-read-said', text: said(r, name) });
+			if (c && differs(r)) head.createSpan({ cls: 'binders-folder-snapshots-read-said', text: said(r, this.shownNow(r)) });
 			if (r.kind !== 'note') continue;
 			const before = parts(r.then?.text ?? '').body, after = parts(r.now?.text ?? '').body, text = r.then ? before : after;
 			const body = view.createDiv({ cls: 'binders-folder-snapshots-read-text' });
