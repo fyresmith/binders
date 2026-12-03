@@ -92,7 +92,10 @@ export class Focus {
 	private words: WordCounter;
 	private actions = new WeakMap<MarkdownView, HTMLElement>();
 	private gliding = new WeakMap<HTMLElement, { rest: number; raf: number }>();
-	private pending = new Map<TFile, Editor>();
+	/** Notes typed in since the last count, each with the text as of its last key: the editor's own document, which never
+	    changes once made (the editor itself, where there's none to take). The editor is not asked later: by then the tab
+	    may have moved on to another note, and the editor holds that one, or nothing yet. */
+	private pending = new Map<TFile, Text | Editor>();
 	private pendingTimer = 0;
 	/** On the way out (the text is gliding back): a second toggle waits. */
 	private busy = false;
@@ -131,7 +134,7 @@ export class Focus {
 			// the vault has is what it's counted from)
 			if (!this.session.has(info.file.path) && this.isScene(info.file)) this.seen(info.file);
 			if (this.session.has(info.file.path) || this.isScene(info.file)) this.hold(info.file.path, editor);
-			this.pending.set(info.file, editor);
+			this.pending.set(info.file, editorDoc(editor) ?? editor);
 			if (!this.pendingTimer) this.pendingTimer = window.setTimeout(() => this.count(), 300);
 		}));
 		// a note changed on disk: by a save of what was typed here, or from elsewhere (another device, another program)
@@ -843,7 +846,7 @@ export class Focus {
 		this.pendingTimer = 0;
 		const typed = [...this.pending];
 		this.pending.clear();
-		for (const [file, editor] of typed) { if (this.scene(file)) { try { this.typed(file, editor.getValue()); } catch { /* the editor has gone */ } } }
+		for (const [file, held] of typed) { if (this.scene(file)) { try { this.typed(file, 'getValue' in held ? held.getValue() : held.toString()); } catch { /* the editor has gone */ } } }
 	}
 
 	/** A note's text as it is now (typed in the manuscript or in a tab, before it's saved). A note not seen yet today
