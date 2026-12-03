@@ -1050,7 +1050,10 @@ test('“Dim the background” on a phone: the page, the strip along the top and
 		// (but for the bar of editing buttons Obsidian keeps over the keyboard, which is its own, in its dark colors)
 		const screen = JSON.parse(await surface(p, '.mobile-toolbar'));
 		t.ok(screen[CHARCOAL] >= 90 && Object.keys(screen).every((c) => c === CHARCOAL || c === '.mobile-toolbar'), 'in focus the whole screen is the charcoal: ' + j(screen));
-		t.ok(await p.ev(`(() => { const b = document.querySelector('.mobile-toolbar'); return !b || /0\\.2 0\\.2 0\\.2|rgba?\\((\\d+), \\1, \\1/.test(getComputedStyle(b.querySelector('.mobile-toolbar-options-list-container') ?? b).backgroundColor); })()`), 'and Obsidian’s bar of editing buttons is in its dark colors');
+		// (the bar's color is read as the browser gives it: `color(srgb 0.2 0.2 0.2 / 0.65)` on 1.13, `0.205882` on 1.14, so it is the numbers that are read, not their spelling: a neutral grey as dark as Obsidian's dark theme's, not the light theme's)
+		const bar = await p.ev(`(() => { const b = document.querySelector('.mobile-toolbar'); return b ? getComputedStyle(b.querySelector('.mobile-toolbar-options-list-container') ?? b).backgroundColor : null; })()`);
+		const ch = bar && (bar.match(/-?\d*\.?\d+/g) ?? []).slice(0, 3).map(Number), dk = ch && (/^color\(/.test(bar) ? ch : ch.map((c) => c / 255));
+		t.ok(!bar || (dk.length === 3 && dk.every((c) => Math.abs(c - dk[0]) < 0.01 && c < 0.3)), 'and Obsidian’s bar of editing buttons is in its dark colors: ' + bar);
 		const read = await p.ev(`(() => { const read = ${READ}; return { line: read(document.querySelector('.binders-focus-leaf .cm-line.cm-active'), ${j(CHARCOAL)}).ratio, out: read(document.querySelector('.binders-focus-leave'), ${j(CHARCOAL)}).ratio }; })()`);
 		t.ok(read.line >= 7 && read.out >= 3, `the text is 7:1 or better, the way out 3:1 or better: ${j(read)}`);
 		await leave(p, h);
