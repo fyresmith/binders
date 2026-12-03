@@ -46,7 +46,7 @@ env:
   # runner: a runner has 4 cores, and the local runner's rule is one Obsidian per two cores.)
   SHARDS_LIGHT: 16
   SHARDS_DARK: 4
-  OBSIDIAN_VERSION: "1.13.7"
+  OBSIDIAN_VERSION: "1.14.4"
 
 jobs:
   plan:

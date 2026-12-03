@@ -12,7 +12,7 @@
 # Proven in a Claude Code cloud sandbox on 2026-10-06 (Ubuntu, running as root, no display): no libraries were missing,
 # and the one thing that had to change was --no-sandbox, which tests/e2e/driver.mjs now passes when run as root.
 set -e
-OBSIDIAN_VERSION="${OBSIDIAN_VERSION:-1.13.7}"
+OBSIDIAN_VERSION="${OBSIDIAN_VERSION:-1.14.4}"
 TOOLS="${BINDERS_E2E_HOME:-$HOME/.cache/binders-e2e}"
 DIR="$TOOLS/obsidian-$OBSIDIAN_VERSION"
 

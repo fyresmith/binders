@@ -518,7 +518,10 @@ It needs the `gh` CLI, signed in. The pieces:
 - **A matrix of shards.** `SHARDS_LIGHT` (16) and `SHARDS_DARK` (4) shards, so 20 jobs at once (what a free account
   runs; a core test runs in the light theme only and a look test in both, so light has most of the work), each a fresh
   `ubuntu-latest` runner: check out, Node 22, `scripts/cloud-setup.sh` (`npm ci`; Obsidian fetched and unpacked, kept
-  in `actions/cache` under the Obsidian version `OBSIDIAN_VERSION` set at the top of the workflow; Electron's libraries
+  in `actions/cache` under the Obsidian version `OBSIDIAN_VERSION` set at the top of the workflow: the version writers
+  run, 1.14.4 since 2026-12-03, when 1.14 renamed the ribbon's classes and moved the text size to the device. The
+  manifest's `minAppVersion` is older (1.13.4), so a change that touches Obsidian's own parts is also run on a 1.13 by
+  hand (`OBSIDIAN_ELECTRON` and `OBSIDIAN_ASAR` pointing at it); Electron's libraries
   through `sudo apt-get` when `ldd` finds some missing; EPUBCheck, on the runner's Java), Poppler for the PDF tests,
   `npm run build` (which also installs the plugin into `test-vault`), then
   `run-all.mjs --jobs 2 --theme <t> --shard i/n --retry-alone`. Obsidian runs with `--no-sandbox` there
