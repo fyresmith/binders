@@ -22,7 +22,8 @@ const IPHONE_SE = [375, 667];
 // ---- notes, settings, the tab of its own ----
 const setNote = (p, path, text) => p.ev(`app.vault.modify(${file(path)}, ${j(FRONT + text)}).then(() => 1)`);
 const set = (p, o) => p.ev(`(async () => { const pl = ${PL}; Object.assign(pl.settings, ${j(o)}); await pl.saveSettings(); return 1; })()`);
-const font = (p, px) => p.ev(`(() => { app.vault.setConfig('baseFontSize', ${px}); app.updateFontSize?.(); return 1; })()`);
+// (Obsidian 1.14 keeps the text size in the device's local storage, ahead of the vault's setting: `setBaseFontSize` writes it)
+const font = (p, px) => p.ev(`(() => { app.vault.setConfig('baseFontSize', ${px}); if (app.setBaseFontSize) app.setBaseFontSize(${px}); else app.updateFontSize?.(); return 1; })()`);
 const open = async (p, path, mode = 'source', source = false) => {
 	await p.ev(`(async () => { const l = app.workspace.getLeaf(false); await l.openFile(${file(path)}); await l.setViewState({ type: 'markdown', state: { file: ${j(path)}, mode: ${j(mode)}, source: ${source} } }); return 1; })()`);
 	await p.sleep(700);

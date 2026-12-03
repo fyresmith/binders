@@ -91,7 +91,7 @@ export async function onDevice(p, [width, height], fn) {
 		await p.send('Emulation.setEmulatedMedia', { features: [] });
 		await gone(p).catch(() => {});
 		for (let i = 0; i < 4 && (await p.ev(`document.querySelectorAll('.modal-container').length`).catch(() => 0)); i++) { await p.key('Escape'); await p.sleep(300); }
-		await p.ev(`(async () => { try { app.setting.close(); } catch {} app.workspace.leftSplit.collapse?.(); for (const f of app.vault.getFiles()) if (f.extension !== 'md') await app.vault.delete(f); for (const [k, v] of [['baseFontSize', 16], ['readableLineLength', true], ['rightToLeft', false], ['vimMode', false]]) if ((app.vault.getConfig(k) ?? v) !== v) app.vault.setConfig(k, v); app.updateFontSize?.(); for (let i = 0; i < 60; i++) { let saved = 16; try { saved = JSON.parse(await app.vault.adapter.read(app.vault.configDir + '/appearance.json')).baseFontSize ?? 16; } catch {} if (saved === 16) break; await new Promise(r => setTimeout(r, 100)); } const leaves = []; app.workspace.iterateRootLeaves(l => { leaves.push(l); }); leaves.forEach(l => l.detach()); })().then(() => 1)`).catch(() => {});
+		await p.ev(`(async () => { try { app.setting.close(); } catch {} app.workspace.leftSplit.collapse?.(); for (const f of app.vault.getFiles()) if (f.extension !== 'md') await app.vault.delete(f); for (const [k, v] of [['baseFontSize', 16], ['readableLineLength', true], ['rightToLeft', false], ['vimMode', false]]) if ((app.vault.getConfig(k) ?? v) !== v) app.vault.setConfig(k, v); if (app.setBaseFontSize) app.setBaseFontSize(app.vault.getConfig('baseFontSize') ?? 16); else app.updateFontSize?.(); for (let i = 0; i < 60; i++) { let saved = 16; try { saved = JSON.parse(await app.vault.adapter.read(app.vault.configDir + '/appearance.json')).baseFontSize ?? 16; } catch {} if (saved === 16) break; await new Promise(r => setTimeout(r, 100)); } const leaves = []; app.workspace.iterateRootLeaves(l => { leaves.push(l); }); leaves.forEach(l => l.detach()); })().then(() => 1)`).catch(() => {});
 		await p.send('Emulation.setTouchEmulationEnabled', { enabled: false });
 		await metrics(p, p.width, p.height, false);
 		await reload(p, false);
@@ -1658,7 +1658,7 @@ test('phone, tablet, upright and on their sides, light or dark: a section’s te
 		say(got);
 		// large text
 		await metrics(p, ...SMALL);
-		await p.ev(`(() => { app.vault.setConfig('baseFontSize', 22); app.updateFontSize?.(); return 1; })()`);
+		await p.ev(`(() => { app.vault.setConfig('baseFontSize', 22); if (app.setBaseFontSize) app.setBaseFontSize(22); else app.updateFontSize?.(); return 1; })()`);
 		await p.sleep(900);
 		await openMs(p);
 		await p.sleep(500);

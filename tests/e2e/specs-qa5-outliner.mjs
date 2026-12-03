@@ -66,7 +66,7 @@ async function onDevice(p, [width, height], fn) {
 		await gone(p).catch(() => {});
 		for (let i = 0; i < 4 && (await p.ev(`document.querySelectorAll('.modal-container').length`).catch(() => 0)); i++) { await p.key('Escape'); await p.sleep(300); }
 		// (the text size is saved a moment after it's set: wait until it's on disk, or the reload brings the large one back)
-		await p.ev(`(async () => { try { app.setting.close(); } catch {} document.activeElement?.blur?.(); const base = app.vault.getAbstractFileByPath('Scenes.base'); if (base) await app.vault.delete(base); if (app.vault.getConfig('rightToLeft')) app.vault.setConfig('rightToLeft', false); document.body.classList.remove('mod-rtl'); if ((app.vault.getConfig('baseFontSize') ?? 16) !== 16) { app.vault.setConfig('baseFontSize', 16); app.updateFontSize?.(); } for (let i = 0; i < 60; i++) { let saved = 16; try { saved = JSON.parse(await app.vault.adapter.read(app.vault.configDir + '/appearance.json')).baseFontSize ?? 16; } catch {} if (saved === 16) break; await new Promise(r => setTimeout(r, 100)); } })().then(() => 1)`).catch(() => {});
+		await p.ev(`(async () => { try { app.setting.close(); } catch {} document.activeElement?.blur?.(); const base = app.vault.getAbstractFileByPath('Scenes.base'); if (base) await app.vault.delete(base); if (app.vault.getConfig('rightToLeft')) app.vault.setConfig('rightToLeft', false); document.body.classList.remove('mod-rtl'); if ((app.vault.getConfig('baseFontSize') ?? 16) !== 16) { app.vault.setConfig('baseFontSize', 16); if (app.setBaseFontSize) app.setBaseFontSize(16); else app.updateFontSize?.(); } for (let i = 0; i < 60; i++) { let saved = 16; try { saved = JSON.parse(await app.vault.adapter.read(app.vault.configDir + '/appearance.json')).baseFontSize ?? 16; } catch {} if (saved === 16) break; await new Promise(r => setTimeout(r, 100)); } })().then(() => 1)`).catch(() => {});
 		await p.send('Emulation.setTouchEmulationEnabled', { enabled: false });
 		await metrics(p, p.width, p.height, false);
 		await reload(p, false);
@@ -1415,7 +1415,7 @@ test('phone, light or dark, and with large text: labels, statuses, targets, a se
 		c.eq(j(f.cells), '[]', 'no target, percentage or date is cut short');
 		await scrollTo(p, 9999, 0);
 		await shot(p, `look-${theme}-more-columns-across`);
-		await p.ev(`(() => { app.vault.setConfig('baseFontSize', 22); app.updateFontSize?.(); return 1; })()`);
+		await p.ev(`(() => { app.vault.setConfig('baseFontSize', 22); if (app.setBaseFontSize) app.setBaseFontSize(22); else app.updateFontSize?.(); return 1; })()`);
 		await p.sleep(900);
 		await open(p, 'The Lighthouse', ['label', 'status', 'words']);
 		await scrollTo(p, 0, 0);
@@ -2037,7 +2037,7 @@ bug6('phone: a name typed on after Done and then left, while the first save is s
 specs.push({ name: 'BUG: qa7: outliner: phone, with text at 22 px (a larger text size in Obsidian’s settings): every column’s header still reads whole (“Words”, in the 64 px column a phone gives it, is cut to “Wor…”; the numbers under it fit)', fn: async (p, h, t) => {
 	let ths = [], font = '';
 	await onDevice(p, PHONE, async () => {
-		await p.ev(`(() => { app.vault.setConfig('baseFontSize', 22); app.updateFontSize?.(); return 1; })()`);
+		await p.ev(`(() => { app.vault.setConfig('baseFontSize', 22); if (app.setBaseFontSize) app.setBaseFontSize(22); else app.updateFontSize?.(); return 1; })()`);
 		await p.sleep(900);
 		await open(p, 'The Lighthouse', ['label', 'status', 'words']);
 		await scrollTo(p, 0, 0);

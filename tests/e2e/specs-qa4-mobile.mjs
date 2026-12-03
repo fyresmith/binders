@@ -65,7 +65,7 @@ async function onDevice(p, [width, height], fn) {
 		await gone(p).catch(() => {});
 		for (let i = 0; i < 4 && (await p.ev(`document.querySelectorAll('.modal-container').length`).catch(() => 0)); i++) { await p.key('Escape'); await p.sleep(300); }
 		// (the text size is saved a moment after it's set: wait until it's on disk, or the reload brings the large one back)
-		await p.ev(`(async () => { try { app.setting.close(); } catch {} const base = app.vault.getAbstractFileByPath('Scenes.base'); if (base) await app.vault.delete(base); if ((app.vault.getConfig('baseFontSize') ?? 16) !== 16) { app.vault.setConfig('baseFontSize', 16); app.updateFontSize?.(); } for (let i = 0; i < 60; i++) { let saved = 16; try { saved = JSON.parse(await app.vault.adapter.read(app.vault.configDir + '/appearance.json')).baseFontSize ?? 16; } catch {} if (saved === 16) break; await new Promise(r => setTimeout(r, 100)); } })().then(() => 1)`).catch(() => {});
+		await p.ev(`(async () => { try { app.setting.close(); } catch {} const base = app.vault.getAbstractFileByPath('Scenes.base'); if (base) await app.vault.delete(base); if ((app.vault.getConfig('baseFontSize') ?? 16) !== 16) { app.vault.setConfig('baseFontSize', 16); if (app.setBaseFontSize) app.setBaseFontSize(16); else app.updateFontSize?.(); } for (let i = 0; i < 60; i++) { let saved = 16; try { saved = JSON.parse(await app.vault.adapter.read(app.vault.configDir + '/appearance.json')).baseFontSize ?? 16; } catch {} if (saved === 16) break; await new Promise(r => setTimeout(r, 100)); } })().then(() => 1)`).catch(() => {});
 		await p.send('Emulation.setTouchEmulationEnabled', { enabled: false });
 		await metrics(p, p.width, p.height, false);
 		await reload(p, false);
@@ -1310,7 +1310,7 @@ test('phone: turned on its side and back, and with text at 22 px, every mode sti
 		await check('portrait-again');
 		t.eq(await p.ev(`getComputedStyle(document.querySelector('${LEAF} .binders-cards')).gridTemplateColumns.trim().split(/\\s+/).length`), 1, 'upright again, one column');
 		// large text
-		await p.ev(`(() => { app.vault.setConfig('baseFontSize', 22); app.updateFontSize?.(); return 1; })()`);
+		await p.ev(`(() => { app.vault.setConfig('baseFontSize', 22); if (app.setBaseFontSize) app.setBaseFontSize(22); else app.updateFontSize?.(); return 1; })()`);
 		await p.sleep(800);
 		await open(p);
 		t.eq(await p.ev(`getComputedStyle(document.querySelector('${LEAF} .binders-card-title')).fontSize`), '22px', 'at 22 px, the cards’ text grows with it');

@@ -158,7 +158,7 @@ function helpers(p) {
 					if (JSON.stringify(was[k]) === JSON.stringify(now[k])) continue;
 					if (k === 'theme' && typeof was[k] === 'string') { app.changeTheme(was[k]); continue; }
 					app.vault.setConfig(k, was[k]); // (a key that wasn't there is taken away: Obsidian's default again)
-					if (k === 'baseFontSize') app.updateFontSize?.();
+					if (k === 'baseFontSize') { if (app.setBaseFontSize) app.setBaseFontSize(was[k] ?? 16); else app.updateFontSize?.(); } // (1.14 keeps it in local storage)
 					if (k === 'rightToLeft') { document.body.classList.toggle('mod-rtl', !!was[k]); document.body.dir = was[k] ? 'rtl' : ''; }
 				}
 				// what earlier tests put in the vault's trash: a note trashed again under the same name gets a number

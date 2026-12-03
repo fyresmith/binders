@@ -63,7 +63,7 @@ async function onDevice(p, [width, height], fn) {
 			for (const f of app.vault.getFiles()) if (f.extension !== 'md' || / \\(exported\\)\\.md$/.test(f.path)) await app.vault.delete(f);
 			if (await app.vault.adapter.exists('.trash')) await app.vault.adapter.rmdir('.trash', true);
 			const leaves = []; app.workspace.iterateRootLeaves(l => { leaves.push(l); }); leaves.forEach(l => l.detach());
-			if ((app.vault.getConfig('baseFontSize') ?? 16) !== 16) { app.vault.setConfig('baseFontSize', 16); app.updateFontSize?.(); } })().then(() => 1)`).catch(() => {});
+			if ((app.vault.getConfig('baseFontSize') ?? 16) !== 16) { app.vault.setConfig('baseFontSize', 16); if (app.setBaseFontSize) app.setBaseFontSize(16); else app.updateFontSize?.(); } })().then(() => 1)`).catch(() => {});
 		await p.send('Emulation.setTouchEmulationEnabled', { enabled: false });
 		await metrics(p, p.width, p.height, false);
 		await reload(p, false);

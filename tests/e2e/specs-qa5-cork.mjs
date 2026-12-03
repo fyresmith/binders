@@ -71,7 +71,7 @@ async function onDevice(p, [width, height], fn, theme = null) {
 		await gone(p).catch(() => {});
 		for (let i = 0; i < 4 && (await p.ev(`document.querySelectorAll('.modal-container').length`).catch(() => 0)); i++) { await p.key('Escape'); await p.sleep(300); }
 		// (the text size is saved a moment after it's set: wait until it's on disk, or the reload brings the large one back)
-		await p.ev(`(async () => { try { app.setting.close(); } catch {} document.body.classList.remove('mod-rtl'); if ((app.vault.getConfig('baseFontSize') ?? 16) !== 16) { app.vault.setConfig('baseFontSize', 16); app.updateFontSize?.(); } for (let i = 0; i < 60; i++) { let saved = 16; try { saved = JSON.parse(await app.vault.adapter.read(app.vault.configDir + '/appearance.json')).baseFontSize ?? 16; } catch {} if (saved === 16) break; await new Promise(r => setTimeout(r, 100)); } })().then(() => 1)`).catch(() => {});
+		await p.ev(`(async () => { try { app.setting.close(); } catch {} document.body.classList.remove('mod-rtl'); if ((app.vault.getConfig('baseFontSize') ?? 16) !== 16) { app.vault.setConfig('baseFontSize', 16); if (app.setBaseFontSize) app.setBaseFontSize(16); else app.updateFontSize?.(); } for (let i = 0; i < 60; i++) { let saved = 16; try { saved = JSON.parse(await app.vault.adapter.read(app.vault.configDir + '/appearance.json')).baseFontSize ?? 16; } catch {} if (saved === 16) break; await new Promise(r => setTimeout(r, 100)); } })().then(() => 1)`).catch(() => {});
 		await p.send('Emulation.setTouchEmulationEnabled', { enabled: false });
 		await metrics(p, p.width, p.height, false);
 		await reload(p, false);
@@ -1624,7 +1624,7 @@ test('awkward names (very long, unbroken, Hebrew, Arabic), a long status, a big 
 		await onDevice(p, PHONE, async () => {
 			await until(p, `${B}.scenes(app.vault.getAbstractFileByPath('The Lighthouse'))?.length === 12`, 8000);
 			for (const font of [16, 24]) {
-				await p.ev(`(() => { app.vault.setConfig('baseFontSize', ${font}); app.updateFontSize?.(); return 1; })()`);
+				await p.ev(`(() => { app.vault.setConfig('baseFontSize', ${font}); if (app.setBaseFontSize) app.setBaseFontSize(${font}); else app.updateFontSize?.(); return 1; })()`);
 				await p.sleep(700);
 				for (const size of [SMALL, PHONE, BIG, side(PHONE)]) {
 					const name = `${theme}-${font}-${size.join('x')}`;
@@ -1645,7 +1645,7 @@ test('awkward names (very long, unbroken, Hebrew, Arabic), a long status, a big 
 			}
 			// the long folder's stack: its name gives way, its count is still readable
 			await metrics(p, ...PHONE);
-			await p.ev(`(() => { app.vault.setConfig('baseFontSize', 16); app.updateFontSize?.(); return 1; })()`);
+			await p.ev(`(() => { app.vault.setConfig('baseFontSize', 16); if (app.setBaseFontSize) app.setBaseFontSize(16); else app.updateFontSize?.(); return 1; })()`);
 			await p.sleep(700);
 			await open(p);
 			const head = await stack(p, L + LONG + ' folder');

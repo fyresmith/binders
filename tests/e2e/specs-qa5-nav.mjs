@@ -62,7 +62,7 @@ async function onDevice(p, [width, height], fn) {
 			document.body.classList.remove('mod-rtl'); document.documentElement.removeAttribute('dir');
 			// what a test made that the runner doesn't take away: files that aren't notes
 			for (const f of app.vault.getFiles()) if (f.extension !== 'md') await app.vault.delete(f);
-			if ((app.vault.getConfig('baseFontSize') ?? 16) !== 16) { app.vault.setConfig('baseFontSize', 16); app.updateFontSize?.(); }
+			if ((app.vault.getConfig('baseFontSize') ?? 16) !== 16) { app.vault.setConfig('baseFontSize', 16); if (app.setBaseFontSize) app.setBaseFontSize(16); else app.updateFontSize?.(); }
 			for (let i = 0; i < 60; i++) { let saved = 16; try { saved = JSON.parse(await app.vault.adapter.read(app.vault.configDir + '/appearance.json')).baseFontSize ?? 16; } catch {} if (saved === 16) break; await new Promise(r => setTimeout(r, 100)); }
 		})().then(() => 1)`).catch(() => {});
 		await p.send('Emulation.setTouchEmulationEnabled', { enabled: false });
@@ -1497,7 +1497,7 @@ test('phone explorer, light and dark, and with text at 22 px: the folder shown i
 			await p.ev(`app.workspace.leftSplit.collapse()`);
 			await p.sleep(500);
 		}
-		await p.ev(`(() => { app.changeTheme('moonstone'); app.vault.setConfig('baseFontSize', 22); app.updateFontSize?.(); return 1; })()`);
+		await p.ev(`(() => { app.changeTheme('moonstone'); app.vault.setConfig('baseFontSize', 22); if (app.setBaseFontSize) app.setBaseFontSize(22); else app.updateFontSize?.(); return 1; })()`);
 		await p.sleep(900);
 		await showExplorer(p);
 		await shot(p, 'look-explorer-large');

@@ -474,7 +474,7 @@ test('a card carried on the board: the system taking the touch away (touchcancel
 
 for (const [size, font] of [[SMALL, 30], [PHONE, 30], [BIG, 30], [[640, 360], 30]]) {
 	test(`text at its largest (${font} px) at ${size.join(' × ')}: every mode’s toolbar fits, nothing overlaps, the page doesn’t go sideways`, on(size, async (p, h, t) => {
-		await p.ev(`(() => { app.vault.setConfig('baseFontSize', ${font}); app.updateFontSize?.(); return 1; })()`);
+		await p.ev(`(() => { app.vault.setConfig('baseFontSize', ${font}); if (app.setBaseFontSize) app.setBaseFontSize(${font}); else app.updateFontSize?.(); return 1; })()`);
 		await p.sleep(400);
 		await openMs(p, 'The Lighthouse');
 		for (const mode of ['corkboard', 'outliner', 'manuscript']) {
@@ -487,7 +487,7 @@ for (const [size, font] of [[SMALL, 30], [PHONE, 30], [BIG, 30], [[640, 360], 30
 }
 
 ux('a phone on its side (568 × 320) with text at its largest (30 px): the toolbar fits the screen (the New button is cut off: 29 px sideways)', on([568, 320], async (p, h, t) => {
-	await p.ev(`(() => { app.vault.setConfig('baseFontSize', 30); app.updateFontSize?.(); return 1; })()`);
+	await p.ev(`(() => { app.vault.setConfig('baseFontSize', 30); if (app.setBaseFontSize) app.setBaseFontSize(30); else app.updateFontSize?.(); return 1; })()`);
 	await p.sleep(400);
 	await openMs(p, 'The Lighthouse');
 	for (const mode of ['corkboard', 'manuscript']) {

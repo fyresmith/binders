@@ -187,7 +187,7 @@ async function onDevice(p, [width, height], fn) {
 			for (const f of app.vault.getFiles()) if (f.extension !== 'md' || / \\(exported\\)\\.md$/.test(f.path)) await app.vault.delete(f);
 			if (await app.vault.adapter.exists('.trash')) await app.vault.adapter.rmdir('.trash', true);
 			const leaves = []; app.workspace.iterateRootLeaves(l => { leaves.push(l); }); leaves.forEach(l => l.detach());
-			if ((app.vault.getConfig('baseFontSize') ?? 16) !== 16) { app.vault.setConfig('baseFontSize', 16); app.updateFontSize?.(); } })().then(() => 1)`).catch(() => {});
+			if ((app.vault.getConfig('baseFontSize') ?? 16) !== 16) { app.vault.setConfig('baseFontSize', 16); if (app.setBaseFontSize) app.setBaseFontSize(16); else app.updateFontSize?.(); } })().then(() => 1)`).catch(() => {});
 		await p.send('Emulation.setTouchEmulationEnabled', { enabled: false });
 		await metrics(p, p.width, p.height, false);
 		await reload(p, false);
@@ -745,7 +745,7 @@ test('reduced motion: with “reduce motion” on, nothing of Binders’ moves, 
 });
 
 // ======================================================================== appearance
-const setFont = (p, px) => p.ev(`(() => { app.vault.setConfig('baseFontSize', ${px}); app.updateFontSize?.(); return 1; })()`);
+const setFont = (p, px) => p.ev(`(() => { app.vault.setConfig('baseFontSize', ${px}); if (app.setBaseFontSize) app.setBaseFontSize(${px}); else app.updateFontSize?.(); return 1; })()`);
 const setRtl = (p, on) => p.ev(`(() => { document.body.classList.toggle('mod-rtl', ${on}); document.documentElement.dir = ${on} ? 'rtl' : ''; document.body.dir = ${on} ? 'rtl' : ''; return 1; })()`);
 /** Things that look wrong on the page right now: clipped text with no ellipsis, parts of a card or row that overlap. */
 const LOOKS = `(() => {
