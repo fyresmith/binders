@@ -27,6 +27,7 @@ All notable changes to Binders. Versions follow [semantic versioning](https://se
 - On Obsidian 1.14 the Filter popover no longer shows a stray “Filter” title and check button jammed into its corner on a desktop.
 - Words typed just before moving to another note are now counted in the day’s words, instead of being lost when the tab moved on within a moment.
 - In a snapshot’s “Show changes”, a renamed note’s row shows the name it had in the snapshot, then “now” and its new name, instead of the new name twice.
+- On a phone with large text, the binder view’s toolbar shows icons only when its labels would not fit, so no button (Focus, New note) is pushed off the screen.
 
 ## 0.54.0 (2026-10-17)
 

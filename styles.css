@@ -1684,8 +1684,9 @@
 	line-height: var(--line-height-normal);
 }
 
-/* Narrow panes and phones: icons only in the toolbar, as Bases does, and tighter margins. */
-@container binders-view (width < 540px) {
+/* Narrow panes and phones: icons only in the toolbar, as Bases does, and tighter margins. In em, not px: 540 px at the
+   view's 15 px, and wider where a phone's larger text makes the labels wider (“New note” at 30 px pushed Focus off). */
+@container binders-view (width < 36em) {
 	.binders-toolbar-button:not(.binders-mode-button) .text-button-label {
 		display: none;
 	}
