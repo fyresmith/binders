@@ -4,7 +4,7 @@ import { B, VIEW, cards, closeMenus, file, j, openView, until, viewState, withTi
 import { BUTTON, POP, PICKER, ROW, rowSel, addRow, chooseOperator, chooseProperty, chooseValues, clearFilter, clickEl, closeFilter, filterBy, openFilter, pick, pickerItems, rows, typeValue } from './filter-helpers.mjs';
 
 export const specs = [];
-const test = (name, fn) => specs.push({ name: 'filters: ' + name, fn: withTidy(fn) });
+const test = (name, fn, extra = {}) => specs.push({ name: 'filters: ' + name, fn: withTidy(fn), ...extra });
 
 const T = 'Tide';
 const note = (path, props, body = 'Some words to count in this note.') => ({ path, text: `---\n${Object.entries(props).map(([k, v]) => `${k}: ${typeof v === 'string' ? v : j(v)}`).join('\n')}\n---\n${body}\n` });
@@ -65,6 +65,19 @@ test('the popover opens with a row to begin with, and its properties are listed 
 	t.eq(j(await shown(p)).length > 0, true, 'and everything shows');
 	t.eq((await shown(p)).length, 7, 'all seven notes');
 });
+
+// (a phone's sheet has a title and a Done button, as Obsidian's sheets do; on a desktop the popover is a menu, as Bases'
+// own filter menu is, and a title row there was drawn with nothing to lay it out: “Filter” jammed into the corner)
+test('on a desktop the popover begins with what it filters, and has no title row', async (p, h, t) => {
+	await tide(p);
+	await openFilter(p);
+	const seen = (sel) => p.ev(`(() => { const e = document.querySelector('${POP} ${sel}'); if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; })()`);
+	t.eq(await seen('.modal-title'), false, 'no “Filter” title');
+	t.eq(await seen('.modal-header-button'), false, 'and no Done button: a press outside or Escape closes it, as a menu');
+	const first = await p.ev(`(() => { const pop = document.querySelector('${POP}').getBoundingClientRect(), h = document.querySelector('${POP} .bases-toolbar-section-header').getBoundingClientRect(); return Math.round(h.top - pop.top); })()`);
+	t.ok(first < 24, 'what it filters is at its top: ' + first + 'px down');
+	await closeFilter(p);
+}, { tier: 'look', themes: ['light', 'dark'] });
 
 test('status and label: the values in use, several at once, “No status”; the button counts conditions; the state keeps the old shape', async (p, h, t) => {
 	await tide(p);

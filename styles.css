@@ -7401,6 +7401,12 @@ body:not(.is-phone) .binders-snapshots .sync-history-content {
 	padding: 0 var(--size-4-2) var(--size-4-1);
 }
 
+/* The title and Done button are a phone's and a tablet's, as on Obsidian's sheets. On a desktop the popover is a menu,
+   as Bases' filter menu is: Obsidian 1.13 hid the row there itself, 1.14 draws it, unlaid out, in the corner. */
+body:not(.is-mobile) .binders-filter-menu > .modal-header {
+	display: none;
+}
+
 .binders-filter-menu .filter-rhs-container {
 	flex: 1 1 0;
 	min-width: 0;

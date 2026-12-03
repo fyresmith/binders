@@ -23,6 +23,7 @@ All notable changes to Binders. Versions follow [semantic versioning](https://se
 - A note at the top of a binder named as a numbered chapter (“Chapter 3”), or shown as a Prologue or Epilogue by its title, is a chapter of its own and no longer joins the scenes around it.
 - In the manuscript, clicking into another section now marks that note in the file explorer at once, instead of only after clicking out of the view and back.
 - Importing a manuscript no longer adds an “export-as” property to each chapter of one scene: the binder’s Book details say its notes outside a folder are chapters instead, and each note is exactly its text.
+- On Obsidian 1.14 the Filter popover no longer shows a stray “Filter” title and check button jammed into its corner on a desktop.
 
 ## 0.54.0 (2026-10-17)
 
