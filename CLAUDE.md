@@ -12,8 +12,9 @@
   **Evra Timelines** (`~/Projects/evra`). Binders reuses Evra's toolchain and team workflow. Evra is a good reference
   for native-looking UI, e2e tests, the release workflow, and the lessons in AGENTS.md.
 - **Version:** changes only at a release (`npm run release`; the maintainer's rule, 2026-10-10: standard semantic
-  versioning, and a release only when he asks for one). **Released:** 0.51.1 is the latest release (2026-10-10;
-  0.44.4, on 2026-10-06, was the first public beta), and Binders is in Obsidian's community directory
+  versioning, and a release only when he asks for one). **Released:** `manifest.json` names the latest release
+  (0.54.0 on 2026-10-17, as this was last written; `gh release list` says for sure; 0.44.4, on 2026-10-06, was the
+  first public beta), and Binders is in Obsidian's community directory
   (https://community.obsidian.md/plugins/binders). What has been implemented on `main` since is under `## Unreleased` in
   `CHANGELOG.md`. `manifest.json` names the last release; only `npm run release` changes it, and every release is
   a full one, never a draft or a pre-release (AGENTS.md).
@@ -24,8 +25,8 @@
   Longform integration, the scene operations (split, merge, duplicate, group), shared undo and redo of changes, arrange by
   label, snapshots (a note's, and a folder's or binder's), find and replace across a binder (0.49.0), focus mode, export (EPUB, DOCX, PDF, a Scrivener project) and
   import from Scrivener and from Word, Markdown or text, with an editable preview, and "Split at headings...". Story dates and the timeline's
-  display, card editing and date menus are built; dragging to set dates is not. These latest additions are on
-  `main`, not yet in 0.51.1. `docs/dev/architecture.md` is the map of the code; the milestone table in
+  display, card editing and date menus are built; dragging to set dates is not. What is on `main` and not yet
+  released is under `## Unreleased` in `CHANGELOG.md`. `docs/dev/architecture.md` is the map of the code; the milestone table in
   `docs/dev/plan.md` has the history.
 - **Left before 1.0** (`ROADMAP.md`, in its order; the maintainer's decision, 2026-10-10: every major feature is
   built before 1.0 and nothing is held for after it): further import formats (`.odt`, `.rtf`), progress over time, saved filters, an editor's changes brought back, revision notes, a binder from
