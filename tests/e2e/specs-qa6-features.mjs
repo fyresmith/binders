@@ -792,13 +792,13 @@ fok('focus in a popout window: in and out by the command and Escape, the main wi
 	await p.ev(`(async () => { const l = app.workspace.openPopoutLeaf(); await l.openFile(${file(KEEPER)}); app.workspace.setActiveLeaf(l, { focus: true }); window.__pop = l; })().then(() => 1)`);
 	await sleep(p, 1500);
 	await until(p, `!!window.__pop.view.containerEl.ownerDocument.querySelector('.cm-content')`);
-	const main0 = await p.ev(`JSON.stringify(['.workspace-ribbon.mod-left', '.status-bar', '.workspace-split.mod-left-split'].map(s => Math.round(document.querySelector(s).getBoundingClientRect().width)))`);
+	const main0 = await p.ev(`JSON.stringify(['.workspace-ribbon:is(.mod-left, .mod-primary)', '.status-bar', '.workspace-split.mod-left-split'].map(s => Math.round(document.querySelector(s).getBoundingClientRect().width)))`);
 	await p.ev(`(() => { app.commands.executeCommandById('binders:focus'); return 1; })()`);
 	await until(p, `window.__pop.view.containerEl.ownerDocument.body.classList.contains('binders-focus')`, 3000);
 	await sleep(p, 600);
 	const on = await bodyHas(p);
 	t.eq(j(on), j({ main: false, popout: true }), 'focus is on in the popout only');
-	t.eq(await p.ev(`JSON.stringify(['.workspace-ribbon.mod-left', '.status-bar', '.workspace-split.mod-left-split'].map(s => Math.round(document.querySelector(s).getBoundingClientRect().width)))`), main0, 'the main window’s chrome is as it was');
+	t.eq(await p.ev(`JSON.stringify(['.workspace-ribbon:is(.mod-left, .mod-primary)', '.status-bar', '.workspace-split.mod-left-split'].map(s => Math.round(document.querySelector(s).getBoundingClientRect().width)))`), main0, 'the main window’s chrome is as it was');
 	// Escape in the popout leaves
 	await p.ev(`(() => { const d = window.__pop.view.containerEl.ownerDocument, el = d.querySelector('.cm-content'); el.focus(); el.dispatchEvent(new d.defaultView.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); return 1; })()`);
 	await sleep(p, 900);
@@ -837,7 +837,7 @@ async function novel(p, scenes = 5, paras = 14) {
 }
 const ALL_ON = { focusTypewriter: true, focusNeighbours: true, focusPlace: true, focusNumbers: true, focusDim: true, focusFullscreen: false, focusGoal: 100 };
 const waitFocus = (p, on = true) => until(p, `document.body.classList.contains('binders-focus') === ${on} && !document.body.classList.contains('binders-focus-pre') && !${F}.busy`, 4000).then(() => sleep(p, 500));
-const state = (p) => p.ev(`(() => { const v = app.workspace.getMostRecentLeaf().view, cm = v.editor.cm, s = cm.state.selection.main; return JSON.stringify({ file: v.file.path, mode: v.getMode(), top: Math.round(cm.scrollDOM.scrollTop), anchor: s.anchor, head: s.head, left: app.workspace.leftSplit.collapsed, right: app.workspace.rightSplit.collapsed, tabs: app.workspace.getLeavesOfType('markdown').length, leftW: Math.round(document.querySelector('.workspace-split.mod-left-split').getBoundingClientRect().width), ribbon: !!document.querySelector('.workspace-ribbon.mod-left')?.offsetWidth, status: !!document.querySelector('.status-bar')?.offsetWidth, header: !!document.querySelector('.workspace-leaf.mod-active .view-header')?.offsetHeight, inline: !!document.querySelector('.workspace-leaf.mod-active .inline-title')?.offsetHeight, props: !!document.querySelector('.workspace-leaf.mod-active .metadata-container')?.offsetHeight }); })()`).then(JSON.parse);
+const state = (p) => p.ev(`(() => { const v = app.workspace.getMostRecentLeaf().view, cm = v.editor.cm, s = cm.state.selection.main; return JSON.stringify({ file: v.file.path, mode: v.getMode(), top: Math.round(cm.scrollDOM.scrollTop), anchor: s.anchor, head: s.head, left: app.workspace.leftSplit.collapsed, right: app.workspace.rightSplit.collapsed, tabs: app.workspace.getLeavesOfType('markdown').length, leftW: Math.round(document.querySelector('.workspace-split.mod-left-split').getBoundingClientRect().width), ribbon: !!document.querySelector('.workspace-ribbon:is(.mod-left, .mod-primary)')?.offsetWidth, status: !!document.querySelector('.status-bar')?.offsetWidth, header: !!document.querySelector('.workspace-leaf.mod-active .view-header')?.offsetHeight, inline: !!document.querySelector('.workspace-leaf.mod-active .inline-title')?.offsetHeight, props: !!document.querySelector('.workspace-leaf.mod-active .metadata-container')?.offsetHeight }); })()`).then(JSON.parse);
 for (const opts of [OFFSET, ALL_ON, { ...ALL_ON, focusTypewriter: false }]) {
 	fok(`focus in and out, scrolled with a selection, ${opts === OFFSET ? 'no options' : opts.focusTypewriter ? 'every option' : 'every option but typewriter'}: Obsidian’s state (sidebars, tab, scroll, selection, ribbon, status bar, header) is the same afterwards, and the note’s file is untouched`, async (p, h, t) => {
 		await novel(p);

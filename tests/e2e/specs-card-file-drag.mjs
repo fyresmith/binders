@@ -429,7 +429,7 @@ test('the view closed in the middle of a drag outside it: nothing of the drag is
 test('let go where nothing takes a note (the ribbon, off the window): the card is back where it was', async (p, h, t) => {
 	const before = await texts(p);
 	await openView(p);
-	for (const [what, at] of [['the ribbon', await p.at('.workspace-ribbon.mod-left')], ['below the window', { x: 700, y: p.height + 80 }]]) {
+	for (const [what, at] of [['the ribbon', await p.at('.workspace-ribbon:is(.mod-left, .mod-primary)')], ['below the window', { x: 700, y: p.height + 80 }]]) {
 		t.ok(at, what + ' is there');
 		const a = await grip(p, 'Epilogue.md');
 		await hold(p, a, at);

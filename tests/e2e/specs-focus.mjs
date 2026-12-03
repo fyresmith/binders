@@ -95,7 +95,7 @@ async function wiggle(p, x = 900, y = 420) { await p.move(x, y); await p.move(x 
 
 // ---- looking ----
 /** What Obsidian draws around a tab, each as "width x height" (0x0 while hidden), and the layout it would save. */
-const chrome = (p) => p.ev(`JSON.stringify(['.workspace-ribbon.mod-left', '.workspace-split.mod-left-split', '.workspace-tab-header-container', '.status-bar', '.workspace-leaf.mod-active .view-header'].map(s => { const e = document.querySelector(s); if (!e) return s + ' is missing'; const r = e.getBoundingClientRect(); return !r.width && !r.height ? '0x0' : s === '.status-bar' ? 'shown' : Math.round(r.width) + 'x' + Math.round(r.height); }))`).then(JSON.parse);
+const chrome = (p) => p.ev(`JSON.stringify(['.workspace-ribbon:is(.mod-left, .mod-primary)', '.workspace-split.mod-left-split', '.workspace-tab-header-container', '.status-bar', '.workspace-leaf.mod-active .view-header'].map(s => { const e = document.querySelector(s); if (!e) return s + ' is missing'; const r = e.getBoundingClientRect(); return !r.width && !r.height ? '0x0' : s === '.status-bar' ? 'shown' : Math.round(r.width) + 'x' + Math.round(r.height); }))`).then(JSON.parse);
 // (the status bar is as wide as what it says, which changes as words are typed: there or not is what's checked)
 const layout = (p) => p.ev(`JSON.stringify(app.workspace.getLayout())`);
 /** Focus mode's own things on the page. */
@@ -1215,7 +1215,7 @@ test('accessibility: entering is announced; the way out is a button the keyboard
 	const corner = await p.ev(`(() => { const e = document.querySelector('.binders-focus-corner'); return { role: e.getAttribute('role'), tab: e.tabIndex, menu: e.getAttribute('aria-haspopup'), label: e.getAttribute('aria-label') }; })()`);
 	t.ok(corner.role === 'button' && corner.tab === 0 && corner.menu === 'menu' && /words in this scene, \d+ written today\. Focus mode options/.test(corner.label), 'the numbers are a button that says what they are: ' + j(corner));
 	t.eq(await p.ev(`[...document.querySelectorAll('.binders-focus-near.is-before, .binders-focus-near.is-after')].map(e => e.getAttribute('role') + ':' + e.tabIndex + ':' + e.getAttribute('aria-label')).join(' | ')`), 'link:0:Previous scene: Arrival | link:0:Next scene: Storm warning', 'the scenes before and after are links with names');
-	t.eq(await p.ev(`['.workspace-ribbon.mod-left', '.workspace-split.mod-left-split', '.status-bar', '.workspace-tab-header-container'].map(s => getComputedStyle(document.querySelector(s)).display).join()`), 'none,none,none,none', 'what’s hidden isn’t in the page at all: nothing unseen takes the Tab key');
+	t.eq(await p.ev(`['.workspace-ribbon:is(.mod-left, .mod-primary)', '.workspace-split.mod-left-split', '.status-bar', '.workspace-tab-header-container'].map(s => getComputedStyle(document.querySelector(s)).display).join()`), 'none,none,none,none', 'what’s hidden isn’t in the page at all: nothing unseen takes the Tab key');
 	// while typing, the way out reached by the keyboard stays in sight
 	await press(p, ' Typing.');
 	await p.sleep(800);
