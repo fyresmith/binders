@@ -176,8 +176,13 @@ test('phone: what a tap is meant to hit is a finger across (44 px): the toolbar�
 		// a folder's card with no synopsis: nothing until it's selected, then the line a note's card has
 		const P1 = `${A} .binders-card[data-path="${L}Part One"]`, line = () => p.at(`${P1} > .binders-card-synopsis`);
 		t.eq(await line(), null, 'a folder’s card with no synopsis shows no line for one');
-		const c = await p.at(P1), below = async () => Math.round((await p.at(`${A} .binders-card[data-path="${L}Part Two"]`)).t);
-		const was = await below();
+		let c = await p.at(P1);
+		const below = async () => Math.round((await p.at(`${A} .binders-card[data-path="${L}Part Two"]`)).t);
+		// (measured once the board has settled: on opening it takes a moment to hold still, and slower on a cold start, and
+		// a card measured before that is a card measured while the board is still scrolling into place)
+		let was = await below();
+		for (let still = 0, i = 0; still < 4 && i < 80; i++) { await p.sleep(100); const now = await below(); still = now === was ? still + 1 : 0; was = now; }
+		c = await p.at(P1);
 		await tap(p, c.x, c.t + c.h - 12);
 		const s = await line();
 		t.ok(s && s.h >= 20, 'selected, it offers “Add a synopsis”: ' + j(s));
