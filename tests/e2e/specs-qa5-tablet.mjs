@@ -12,7 +12,7 @@
 // is the stack's.
 import { tapToggle, tapClear } from './filter-helpers.mjs';
 import { mkdirSync } from 'fs';
-import { menuItemsAllTouch, startEmpty, throughDrawers } from './menu-routes.mjs';
+import { menuItemsAllTouch, openBinderNoteFromSettings, startEmpty, throughDrawers } from './menu-routes.mjs';
 import { B, PL, VIEW, card, closeMenus, contents, flush, j, menuItems, openView, read, reload, split, texts, tidy, until, viewState } from './view-helpers.mjs';
 
 export const specs = [];
@@ -2257,7 +2257,8 @@ bug('“New binder”, named: the binder note takes the folder’s name, as the 
 		await tapEl(p, explorerRow('Novel'));
 		await until(p, `${VIEW}?.folder?.path === 'Novel'`, 4000);
 		await tapEl(p, `${LEAF} .view-actions .clickable-icon[aria-label="More options"]`);
-		await pick(p, 'Open binder note');
+		await pick(p, 'Binder settings...');
+		await openBinderNoteFromSettings(p);
 		await p.sleep(800);
 		opened = await p.ev(`app.workspace.getActiveFile()?.basename ?? ''`);
 		await shot(p, 'bug-binder-note-untitled');
