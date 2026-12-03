@@ -45,7 +45,10 @@ const restoreExport = (p) => p.ev(`(() => { const pl = ${PL}; if (window.__qa11)
 const importFrom = (p, dir) => p.ev(`(() => { const pl = ${PL}; window.__qa11Imp ??= pl.importHost.desktop; pl.importHost.desktop = (app) => { const d = window.__qa11Imp(app); if (!d) throw new Error('desktop reader missing'); return {...d, pick: async () => ${j(dir)}}; }; return 1; })()`);
 const IWIN = IMPORT_WIN;
 const ipress = async (p, label) => {
-	const ok = await p.ev(`(() => { const b = [...document.querySelectorAll('${IWIN} button')].filter(b => b.textContent === ${j(label)} && b.getBoundingClientRect().width).pop(); if (!b || b.disabled) return false; b.click(); return true; })()`);
+	// (a window just opened, on a runner under load, may not have laid out or enabled its buttons yet: waited for)
+	const button = `[...document.querySelectorAll('${IWIN} button')].filter(b => b.textContent === ${j(label)} && b.getBoundingClientRect().width && !b.disabled).pop()`;
+	await until(p, `!!${button}`, 5000);
+	const ok = await p.ev(`(() => { const b = ${button}; if (!b) return false; b.click(); return true; })()`);
 	if (!ok) throw new Error(`no enabled import button “${label}”`);
 	await p.sleep(100);
 };
