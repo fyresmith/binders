@@ -7,6 +7,7 @@ import { markManuscript } from './manuscript-filter';
 import { shownName, titleOf } from '../shown-name';
 import { badName, emptyState, itemMenu, plain, removeItems, renameItem } from './actions';
 import { vimMode } from './internals';
+import { markOpenInExplorer } from '../explorer';
 import { visibleBottom } from './drag';
 import type { BinderMode, ModeContext, ModeFactory } from './mode';
 import { embedSupported, mountEditor, type LiveEditor } from './editable-embed';
@@ -219,9 +220,12 @@ class Manuscript implements BinderMode {
 		c.registerDomEvent(this.root, 'focusout', () => { if (!this.leaving) this.left = null; });
 		c.registerDomEvent(this.root, 'focusin', (e) => {
 			this.left = null;
+			// (the file explorer marks the note the cursor has gone into, as it would that note opened in a tab: #43)
+			const at = this.sceneOf(e.target);
+			if (at) markOpenInExplorer(this.app, at.file);
 			// (with synopses showing, the note whose title or synopsis was last in hand is where "New" goes after, and where the
 			// text is entered again; a place in its text it never had)
-			const s = this.outline ? this.sceneOf(e.target) : null;
+			const s = this.outline ? at : null;
 			if (s && this.caret?.file !== s.file) this.caret = { file: s.file, pos: 0, anchor: 0 };
 		});
 		c.registerDomEvent(this.root.ownerDocument, 'keydown', (e) => this.onStrayKey(e), { capture: true });

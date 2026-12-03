@@ -21,6 +21,7 @@ All notable changes to Binders. Versions follow [semantic versioning](https://se
 ### Fixed
 
 - A note at the top of a binder named as a numbered chapter (“Chapter 3”), or shown as a Prologue or Epilogue by its title, is a chapter of its own and no longer joins the scenes around it.
+- In the manuscript, clicking into another section now marks that note in the file explorer at once, instead of only after clicking out of the view and back.
 
 ## 0.54.0 (2026-10-17)
 

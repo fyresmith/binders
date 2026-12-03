@@ -68,6 +68,7 @@ interface ExplorerView extends View {
 	requestSort?: () => void;
 	sort?: () => void;
 	startRenameFile?: (file: TAbstractFile) => unknown;
+	onFileOpen?: (file: TFile | null) => void;
 }
 
 /** Does this view have what the patch needs (the method to patch, and its rows by path)? */
@@ -84,6 +85,17 @@ export function renameInExplorer(app: App, file: TAbstractFile): boolean {
 		try { void v.startRenameFile(file); return true; } catch { /* the name stays */ }
 	}
 	return false;
+}
+
+/** The explorer marks `file` as the open note, as it does when a note opens in a tab: the manuscript's section with
+    the cursor is that note, though no tab opened it. It is the explorer's undocumented `onFileOpen`, its own handler of
+    `file-open` (the row's mark, and the row revealed if "Auto-reveal current file" is on). `file-open` itself isn't
+    sent: every plugin would take it that a note was opened. Without `onFileOpen` the mark stays where it was. */
+export function markOpenInExplorer(app: App, file: TFile): void {
+	for (const v of explorerViews(app).views) {
+		if (typeof v.onFileOpen !== 'function') continue;
+		try { v.onFileOpen(file); } catch { /* the mark stays */ }
+	}
 }
 
 /** Whether the Folder notes plugin (https://github.com/LostPaul/obsidian-folder-notes) is running. It opens a folder's

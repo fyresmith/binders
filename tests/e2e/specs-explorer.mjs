@@ -138,6 +138,38 @@ test('the folder a binder view shows has the open row’s look in the explorer, 
 	same(t, await lit(), ['The Lighthouse/Prologue.md'], 'a note opened in its place takes the mark, as ever');
 });
 
+// (#43: the explorer stayed on the section the cursor had been in, until the writer clicked out of the view and back)
+test('a click into another section of the manuscript marks that section’s note in the explorer, scrolled to or not', async (p, h, t) => {
+	const PRO = 'The Lighthouse/Prologue.md', ARR = 'The Lighthouse/Part One/Arrival.md', KEEP = 'The Lighthouse/Part One/The keeper.md';
+	// a long prologue, so the next section is out of sight until the page is scrolled to it
+	await p.ev(`app.vault.process(app.vault.getAbstractFileByPath(${JSON.stringify(PRO)}), (s) => s + ${JSON.stringify('\n\nAnother paragraph of the prologue, to make it long.'.repeat(40))}).then(() => 1)`);
+	await rows(p);
+	await p.ev(`app.workspace.getLeaf(false).setViewState({ type: 'binders-view', state: { folder: 'The Lighthouse', mode: 'manuscript' }, active: true }).then(() => 1)`);
+	await p.sleep(900);
+	const open = () => p.ev(`${EXP}.activeDom?.file?.path ?? null`);
+	const lit = () => p.ev(`[...document.querySelectorAll('.workspace-leaf-content[data-type="file-explorer"] .nav-file-title.is-active')].map(e => e.dataset.path)`);
+	const section = (words) => `[...document.querySelectorAll('.binders-manuscript-scene')].find(e => e.textContent.includes(${JSON.stringify(words)}))`;
+	const click = async (words) => {
+		const at = await p.ev(`(() => { const r = ${section(words)}?.querySelector('.cm-line, p')?.getBoundingClientRect(); return r ? { x: r.left + 40, y: r.top + r.height / 2 } : null; })()`);
+		if (!at) throw new Error('no section with “' + words + '” in sight');
+		await p.click(at.x, at.y);
+		await p.sleep(500);
+	};
+	await click('Another paragraph of the prologue');
+	t.eq(await p.ev(`app.workspace.activeEditor?.file?.path`), PRO, 'the cursor is in the prologue');
+	// scrolled on by the reader, the cursor left behind in the prologue, and a click in the section now in sight
+	await p.ev(`(() => { const root = document.querySelector('.binders-manuscript'); root.scrollTop += ${section('Arrival')}.getBoundingClientRect().top - root.getBoundingClientRect().top - 40; return 1; })()`);
+	await p.sleep(600);
+	await click('Arrival');
+	t.eq(await open(), ARR, 'the explorer marks the note of the section clicked into: ' + await open());
+	same(t, await lit(), [ARR], 'its row, and no other note’s, has the open note’s look');
+	// and from one section to the next, both in sight
+	await click('He met her at the foot');
+	t.eq(await open(), KEEP, 'a click in the next section moves the mark there: ' + await open());
+	same(t, await lit(), [KEEP], 'and off the one before');
+	t.eq(p.errors.filter((e) => !e.includes('Electron Security')).join('\n'), '', 'no errors');
+});
+
 test('folders outside binders keep Obsidian’s sort, in every sort order', async (p, h, t) => {
 	await p.ev(`(async () => { await app.vault.createFolder('Notes'); await app.vault.createFolder('Notes/Zed'); await app.vault.create('Notes/b.md', 'b'); await app.vault.create('Notes/a.md', 'a'); })().then(() => 1)`);
 	try {
