@@ -51,7 +51,7 @@ const press = async (p, label, sel = WIN) => {
 };
 /** Imports the project through the real dialog (a zip, through the browser's own chooser). */
 async function importNovel(p) {
-	await p.ev(`(() => { ${PL}.importHost.desktop = () => null; app.commands.executeCommandById('binders:import-scrivener'); return 1; })()`);
+	await p.ev(`(() => { window.__qa11crossImp ??= ${PL}.importHost.desktop; ${PL}.importHost.desktop = () => null; app.commands.executeCommandById('binders:import-scrivener'); return 1; })()`);
 	await until(p, `!!document.querySelector('${WIN}')`);
 	await p.send('Page.setInterceptFileChooserDialog', { enabled: true });
 	await press(p, 'Choose a zipped backup...');
@@ -69,7 +69,7 @@ async function importNovel(p) {
 async function cleanup(p) {
 	await p.ev(`(() => { try { ${VIEW}?.findBar?.close(); } catch {} document.querySelectorAll('.menu').forEach(m => m.remove()); return 1; })()`).catch(() => {});
 	for (let i = 0; i < 4 && (await p.ev(`document.querySelectorAll('.modal-container').length`).catch(() => 0)); i++) { await p.key('Escape'); await p.sleep(200); }
-	await p.ev(`(async () => { const pl = ${PL}; if (window.__qa11tab !== undefined) { pl.settings.tabParagraphs = window.__qa11tab; await pl.saveSettings(); delete window.__qa11tab; } app.workspace.detachLeavesOfType('markdown'); if (window.__bx) pl.exportHost.desktop = window.__bx.real; return 1; })()`).catch(() => {});
+	await p.ev(`(async () => { const pl = ${PL}; if (window.__qa11tab !== undefined) { pl.settings.tabParagraphs = window.__qa11tab; await pl.saveSettings(); delete window.__qa11tab; } app.workspace.detachLeavesOfType('markdown'); if (window.__bx) pl.exportHost.desktop = window.__bx.real; if (window.__qa11crossImp) pl.importHost.desktop = window.__qa11crossImp; return 1; })()`).catch(() => {});
 }
 const vault = (p) => Object.fromEntries(Object.entries(snap(p)).filter(([k]) => !/(^|\/)Snapshots\//.test(k) && !/^Exports\//.test(k)));
 const order = (p, f = ROOT) => p.ev(`${B}.scenes(${file(f)}).map(f => f.path.slice(${f.length + 1}, -3))`);
