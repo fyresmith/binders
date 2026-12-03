@@ -345,6 +345,34 @@ test('the toolbar is laid out as a base’s: the view first, the way up only ins
 	t.eq(j(await crumbs(p)), j(['The Lighthouse', 'Part One']), 'the binder, then the folder');
 }));
 
+test('the toolbar’s New says “New note” and makes the note in one click, in the manuscript and on the timeline, where the menu would hold only that; the corkboard’s menu keeps its two choices', withTidy(async (p, h, t) => {
+	await openView(p);
+	const NEW = '.workspace-leaf.mod-active .binders-new-button';
+	const state = () => p.ev(`(() => { const b = document.querySelector('${NEW}'); return { label: b.getAttribute('aria-label'), text: b.querySelector('.text-button-label').textContent, popup: b.getAttribute('aria-haspopup') }; })()`);
+	const made = () => p.ev(`app.vault.getMarkdownFiles().filter(f => /Untitled/.test(f.path)).length`);
+	t.eq(j(await state()), j({ label: 'New', text: 'New', popup: 'menu' }), 'on the corkboard it is “New”, a menu');
+	let n = 0;
+	for (const mode of ['manuscript', 'timeline']) {
+		await p.ev(`(() => { ${VIEW}.setMode(${j(mode)}); return 1; })()`);
+		await until(p, `document.querySelector('${NEW}')?.getAttribute('aria-label') === 'New note'`, 4000);
+		t.eq(j(await state()), j({ label: 'New note', text: 'New note', popup: null }), `${mode}: the button is “New note”, and opens no menu`);
+		const b = await p.at(NEW);
+		await p.click(b.x, b.y);
+		await until(p, `app.vault.getMarkdownFiles().filter(f => /Untitled/.test(f.path)).length === ${++n}`, 4000);
+		t.eq(await p.ev(`!!document.querySelector('.menu')`), false, `${mode}: one click made the note, and no menu is open`);
+		t.eq(await made(), n, `${mode}: one note more`);
+		await p.key('Escape');
+		await p.sleep(300);
+	}
+	await p.ev(`(() => { ${VIEW}.setMode('corkboard'); return 1; })()`);
+	await until(p, `document.querySelector('${NEW}')?.getAttribute('aria-label') === 'New'`, 4000);
+	const b = await p.at(NEW);
+	await p.click(b.x, b.y);
+	await until(p, `!!document.querySelector('.menu')`);
+	t.eq(j(await menuItems(p)), j(['New note', 'New folder']), 'back on the corkboard, New is a menu of two');
+	await closeMenus(p);
+}));
+
 test('the folder’s synopsis: edited in place, into its folder note or the binder note', withTidy(async (p, h, t) => {
 	const before = await texts(p);
 	// from a note, so Obsidian's own Mod-Enter ("Open link in new tab", for the last editor) is in play

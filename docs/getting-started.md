@@ -32,7 +32,7 @@ Opening a binder also puts two tabs in the right sidebar, **Inspector** and **Co
 
 ## 3. Add scenes
 
-1. Choose **New** in the binder view's toolbar, then **New note**. A card appears with its name ready to type.
+1. Choose **New** in the binder view's toolbar, then **New note** (in the manuscript or on the timeline, the button is **New note** and one click does it). A card appears with its name ready to type.
 2. Name it "Arrival" and press Enter.
 3. Do it twice more: "The keeper" and "Storm warning".
 

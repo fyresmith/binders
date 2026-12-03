@@ -617,7 +617,7 @@ export class BinderView extends ItemView {
 		// (how the corkboard lays out its cards, where a base has "Sort": in a grid, or by label)
 		const arrange = this.button(bar, 'layout-grid', 'Arrange', 'binders-arrange-button', (e) => { const menu = new Menu(); if (this.mode === 'corkboard') this.arrangeItems(menu); else this.current?.arrangeItems?.(menu); this.showBelow(menu, e); });
 		const filter = this.button(bar, 'list-filter', 'Filter', 'binders-filter-button', () => this.filterPopover().toggle());
-		const add = this.button(bar, 'plus', 'New', 'binders-new-button', (e) => this.newMenu(e));
+		const add = this.button(bar, 'plus', 'New', 'binders-new-button', (e) => this.newClicked(e));
 		// (the manuscript's other display: each note's synopsis where its text would be, and back. Not on a phone, whose
 		// bar has no room for it: there it is in "More options" and the command)
 		if (!Platform.isPhone) this.button(bar, 'text', 'Synopses', 'binders-synopses-button', () => { void this.showSynopses(); }).toggleClass('is-hidden', this.mode !== 'manuscript');
@@ -642,6 +642,7 @@ export class BinderView extends ItemView {
 		if (this.current.adopt) { synopsis.addClass('is-adopted'); this.current.adopt(synopsis); }
 		filter.toggleClass('is-hidden', !this.current.filters);
 		add.toggleClass('is-hidden', !this.current.newMenu || this.readOnly);
+		this.drawNew();
 		// (again, now that there's a mode: what the count says depends on whether the mode filters)
 		this.drawToolbar();
 		// (last, with everything above the page's text drawn: the place is measured from the top)
@@ -772,6 +773,7 @@ export class BinderView extends ItemView {
 		ui.modeBtn.querySelector('.text-button-label')?.setText(mode.name);
 		ui.modeBtn.setAttr('aria-label', `View as: ${mode.name}`);
 		this.drawUndo();
+		this.drawNew();
 		// a newer-format binder: say why nothing can change
 		ui.notice.empty();
 		ui.notice.toggleClass('is-shown', this.readOnly);
@@ -835,10 +837,38 @@ export class BinderView extends ItemView {
 		this.showBelow(menu, e);
 	}
 
-	private newMenu(e: MouseEvent): void {
+	/** The one thing the New menu would offer, when it would offer one thing and nothing else (a menu of one row is a
+	    click too many): the row's action. Null when there are two or more rows. The mode lists its rows on a menu that
+	    only records them. */
+	private onlyNew(): ((e: MouseEvent) => unknown) | null {
+		const mode = this.current;
+		if (!mode?.newMenu) return null;
+		const acts: Array<((e: MouseEvent) => unknown) | undefined> = [];
+		const item: unknown = new Proxy(function () { /* the row's own calls are all taken */ }, {
+			get: (_t, k) => k === 'onClick' ? (fn: (e: MouseEvent) => unknown) => { acts[acts.length - 1] = fn; return item; } : () => item,
+		});
+		const recorder = { addItem: (cb: (i: unknown) => unknown) => { acts.push(undefined); cb(item); return recorder; }, addSeparator: () => recorder };
+		try { mode.newMenu(recorder as unknown as Menu); } catch { return null; }
+		return acts.length === 1 ? acts[0] ?? null : null;
+	}
+
+	private newClicked(e: MouseEvent): void {
+		const only = this.onlyNew();
+		this.drawNew();
+		if (only) { only(e); return; }
 		const menu = new Menu();
 		this.current?.newMenu?.(menu);
 		this.showBelow(menu, e);
+	}
+
+	/** The New button says what it does: "New note" when one click makes one, "New" when it opens a menu. */
+	private drawNew(): void {
+		const add = this.ui?.add;
+		if (!add) return;
+		const direct = !!this.onlyNew();
+		add.querySelector('.text-button-label')?.setText(direct ? 'New note' : 'New');
+		add.setAttr('aria-label', direct ? 'New note' : 'New');
+		if (direct) add.removeAttribute('aria-haspopup'); else add.setAttr('aria-haspopup', 'menu');
 	}
 
 	private filterPopover(): FilterPopover {

@@ -17,6 +17,7 @@ All notable changes to Binders. Versions follow [semantic versioning](https://se
 ### Changed
 
 - Under “Folders are chapters, notes are scenes”, notes side by side at the top of a binder are now the scenes of one chapter, parted by the scene break, until a folder or a chapter named Prologue or Epilogue comes. Before, each was a chapter of its own and a binder of loose notes never had a scene break.
+- In the manuscript, on the timeline and in a Longform project, the toolbar’s New button is now “New note” and makes the note with one click; where New also offers a folder or templates, it still opens its menu.
 
 ### Fixed
 

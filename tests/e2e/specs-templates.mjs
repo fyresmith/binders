@@ -201,6 +201,33 @@ test('Templater, set to run on new files: <% %> is copied as written, and what T
 	} finally { await p.ev(`(() => { window.__off?.(); return 1; })()`); }
 }, { tier: 'guard' });
 
+test('with a template to choose from, New stays a menu in the manuscript and on the timeline (“New note”, then the template rows); without one it is “New note”, one click', async (p, h, t) => {
+	await openView(p, `${L}/Part One`);
+	const NEW = '.workspace-leaf.mod-active .binders-new-button';
+	const label = () => p.ev(`document.querySelector('${NEW}')?.getAttribute('aria-label')`);
+	await scene(p);
+	let n = 0;
+	for (const mode of ['manuscript', 'timeline']) {
+		await p.ev(`(() => { ${VIEW}.setMode(${j(mode)}); return 1; })()`);
+		await p.sleep(600);
+		const rows = await fromNew(p);
+		t.ok(rows.includes('New note') && rows.includes('New note from template') && rows.includes('Template for new notes'), `${mode}: with a template, New opens a menu with the template rows: ` + j(rows));
+		t.eq(await label(), 'New', `${mode}: and the button is “New”`);
+		await closeMenus(p);
+	}
+	await folderSetting(p, '');
+	for (const mode of ['manuscript', 'timeline']) {
+		await p.ev(`(() => { ${VIEW}.setMode(${j(mode)}); return 1; })()`);
+		await until(p, `document.querySelector('${NEW}')?.getAttribute('aria-label') === 'New note'`, 4000);
+		const b = await p.at(NEW);
+		await p.click(b.x, b.y);
+		await until(p, `app.vault.getMarkdownFiles().filter(f => /Untitled/.test(f.path)).length === ${++n}`, 4000);
+		t.eq(await p.ev(`!!document.querySelector('.menu')`), false, `${mode}: with no template, one click makes the note and opens no menu`);
+		await p.key('Escape');
+		await p.sleep(300);
+	}
+});
+
 // ---- New binder ----
 
 test('New binder asks what the binder starts from: Empty binder first, Binders’ two, then the writer’s with their folder; typing narrows; Enter makes an empty binder', async (p, h, t) => {

@@ -398,9 +398,8 @@ test('a card’s title and synopsis are edited in place, as on the corkboard, an
 	t.ok((await look(p)).line.includes('4 Storm coming'), 'renamed from its card, it stays where its date puts it');
 	t.eq(j(await selected(p)), j(['Storm coming']), 'and stays selected under its new name');
 	const add = await p.at('.workspace-leaf.mod-active .binders-new-button, .workspace-leaf.mod-active .binders-add-button');
-	t.ok(!!add, 'the toolbar has New on the timeline');
+	t.ok(!!add, 'the toolbar has New note on the timeline');
 	await p.click(add.x, add.y);
-	await clickMenu(p, 'New note');
 	await until(p, `document.querySelector('${T} .binders-timeline-tray-count')?.textContent === '2'`, 6000);
 	await p.key('Escape');
 	await p.sleep(300);

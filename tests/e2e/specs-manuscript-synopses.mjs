@@ -623,7 +623,7 @@ test('turning focus mode on shows the text again, and the command is not offered
 	await p.ev(`(() => { app.plugins.plugins.binders.focus.leave(true); return 1; })()`);
 });
 
-test('New while synopses show: the note is made after the one in hand, its title is ready to type over, and its line says “Add a synopsis”', async (p, h, t) => {
+test('New note while synopses show (one click): the note is made after the one in hand, its title is ready to type over, and its line says “Add a synopsis”', async (p, h, t) => {
 	await openMs(p);
 	await toggle(p);
 	t.ok(await waitShowing(p), 'synopses');
@@ -631,8 +631,6 @@ test('New while synopses show: the note is made after the one in hand, its title
 	await p.ev(`(() => { ${scene(ARRIVAL)}.titleEl.focus(); return 1; })()`);
 	const add = await p.at(`${LEAF} .binders-new-button`);
 	await p.click(add.x, add.y);
-	await until(p, `!!document.querySelector('.menu')`);
-	await clickMenu(p, 'New note');
 	t.ok(await until(p, `!!document.querySelector('${LEAF} .binders-manuscript-title.is-renaming')`, 4000), 'a title is ready to type over');
 	await p.type('Fog');
 	await p.key('Enter');

@@ -101,8 +101,10 @@ const menus = (p) => p.ev(`document.querySelectorAll('.menu').length`);
 /** A new note from “New” in the toolbar, by touch: its card's title is a field with the focus, and `name` is typed there. */
 const newByTouch = async (p, name) => {
 	const n = await p.at(`${LEAF} .binders-new-button`);
+	// (where New would offer only a note, as in a Longform project, the button is “New note” and a tap makes it)
+	const direct = await p.ev(`document.querySelector('${LEAF} .binders-new-button').getAttribute('aria-label') === 'New note'`);
 	await tap(p, n.x, n.y);
-	if (!(await menuTap(p, 'New note'))) throw new Error('no “New note” in the sheet');
+	if (!direct && !(await menuTap(p, 'New note'))) throw new Error('no “New note” in the sheet');
 	await until(p, `document.activeElement?.matches('${LEAF} .binders-card[data-path] input')`, 4000);
 	if ((await active(p)).tag !== 'INPUT') throw new Error('the new note’s title isn’t a field');
 	await p.type(name);
@@ -1204,9 +1206,7 @@ test('a Longform project: scenes in its order, the indented ones under their sce
 		t.eq(j(await p.ev(`[...document.querySelectorAll('${LEAF} .binders-card[data-path]')].map(c => c.dataset.path.split('/').pop())`)), j(['Harbor.md', 'Ticket office.md', 'The crossing.md', 'Island.md', 'Return.md']), 'the scenes, in order');
 		t.eq((await sideways(p)).out.length, 0, 'nothing sticks out');
 		const n = await p.at(`${LEAF} .binders-new-button`);
-		await tap(p, n.x, n.y);
-		t.eq(j(await menuItems(p)), j(['New note']), '“New” offers a note only');
-		await gone(p);
+		t.eq(await p.ev(`document.querySelector('${LEAF} .binders-new-button').getAttribute('aria-label')`), 'New note', '“New” is “New note”: a note only, no folder, so a tap makes the note and opens no sheet (the new scene below is made that way)');
 		await moreMenu(p);
 		t.ok(!(await menuItems(p)).includes('Show subfolders as stacks'), 'and no stacks');
 		await gone(p);

@@ -1286,10 +1286,7 @@ test('phone: an empty binder says so and takes a first note; a binder in a newer
 		await shot(p, 'state-longform');
 		c.eq(j(f.lf), j([['Harbor.md', 1], ['Ticket office.md', 2], ['The crossing.md', 2], ['Island.md', 1], ['Return.md', 1]]), 'a Longform project: its scenes, indented as in Longform, without the ignored note');
 		c.eq(await p.ev(`document.querySelectorAll('${LEAF} .binders-outliner-chevron.collapse-icon').length`), 0, 'nothing folds');
-		const add2 = await p.at(`${LEAF} .binders-new-button`);
-		await tap(p, add2.x, add2.y);
-		c.eq(j(await items(p)), j(['New note']), 'New has no folder');
-		await gone(p);
+		c.eq(await p.ev(`document.querySelector('${LEAF} .binders-new-button').getAttribute('aria-label')`), 'New note', 'New has no folder to offer: it is “New note”, which makes the note with a tap (no sheet)');
 		await rowMenu(p, 'Island.md', LF);
 		const lfAll = await menuItemsAllTouch(p, tap); // (Move up is in the Move drawer now; the drawers are opened by tap)
 		c.ok(!lfAll.includes('Put in a new folder') && lfAll.includes('Move up'), 'nor has a row’s menu (Move has up and down, no new folder): ' + j(lfAll));

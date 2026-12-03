@@ -790,9 +790,7 @@ test('09 menus: every menu, and Obsidian’s own beside them', async (p) => {
 	await closeMenus(p);
 	await p.click(more.x, more.y); await grab('pane-manuscript');
 	await closeMenus(p);
-	const nw = await p.at(`${LEAF} .binders-new-button`);
-	await p.click(nw.x, nw.y); await grab('new-manuscript');
-	await closeMenus(p);
+	// (the manuscript's New has no menu to look at: it is “New note”, and makes the note)
 	writeFileSync(`${SHOTS}/${await theme(p)}-09-menus.json`, JSON.stringify(out, null, 1));
 });
 

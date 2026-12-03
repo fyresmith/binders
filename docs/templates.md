@@ -57,7 +57,7 @@ made into a binder until you update Binders.
 Any note in the templates folder can be a template for new notes, including the ones you already use with Obsidian's
 **Insert template**. The notes inside a binder template are not offered here: they belong to that binder.
 
-The binder view's **New** button has two more rows once your templates folder has a note in it:
+The binder view's **New** button has two more rows once your templates folder has a note in it (until then, in the manuscript and on the timeline it is **New note** and has no menu):
 
 - **New note from template**: makes one note from the template you pick, where **New note** would put it;
 - **Template for new notes**: the template this folder's new notes start from. The one in use is ticked.

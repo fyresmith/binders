@@ -246,13 +246,8 @@ test('corkboard: scenes in Longform order, indented scenes grouped under the sce
 	t.eq(await p.ev(`document.querySelectorAll('.workspace-leaf.mod-active .binders-group').length + ' groups, ' + document.querySelectorAll('.workspace-leaf.mod-active .binders-card-new').length + ' tiles'`), '3 groups, 0 tiles', 'three groups, and no “New note” tile');
 	t.eq(await p.ev(`document.querySelector('.workspace-leaf.mod-active .binders-group.is-indented .binders-group-count')?.textContent`), '2 notes · 13 words'.replace('13', String(await p.ev(`[...document.querySelectorAll('.workspace-leaf.mod-active .binders-group.is-indented .binders-card-words')].map(e => parseInt(e.textContent, 10)).reduce((a, b) => a + b, 0)`))), 'the group’s heading counts its scenes and their words');
 	t.eq(await p.ev(`document.querySelectorAll('.workspace-leaf.mod-active .binders-breadcrumbs .binders-crumb[data-path]').length`), 0, 'and there is no folder above to go out to');
-	// the toolbar's New has no folder to offer
-	const nb = await p.at('.workspace-leaf.mod-active .binders-new-button');
-	await p.click(nb.x, nb.y);
-	await p.sleep(200);
-	t.eq(j(await p.ev(`[...document.querySelectorAll('.menu .menu-item-title')].map(e => e.textContent)`)), j(['New note']), 'New offers a note, and no folder');
-	await p.key('Escape');
-	await p.sleep(150);
+	// the toolbar's New has no folder to offer: it is “New note”, which makes one with a click (no menu; the Longform journey test makes one)
+	t.eq(j(await p.ev(`(() => { const b = document.querySelector('.workspace-leaf.mod-active .binders-new-button'); return [b.getAttribute('aria-label'), b.getAttribute('aria-haspopup')]; })()`)), j(['New note', null]), 'New is “New note”, with no menu: a project has no folder to offer');
 	t.eq(await p.ev(`document.querySelector('.workspace-leaf.mod-active .binders-view-synopsis')?.textContent`), 'Add a synopsis', 'the synopsis row edits the index note');
 	// the heading selects its scene
 	const hd = await p.at(`.workspace-leaf.mod-active .binders-group.is-indented .binders-group-title`);

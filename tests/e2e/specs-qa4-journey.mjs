@@ -1324,9 +1324,9 @@ test('5a. a Longform project in each mode: cards grouped under the scene they’
 	t.eq(j(await lfScenes(p)), j(['- Harbor', '- - Ticket office', '  - The crossing', '- Return', '- Island']), 'a card dragged: the list follows, the indents as they were');
 	t.eq(j(await selCards(p)), j([D + '/Return.md']), 'the card stays selected');
 	const nb = await toolbar(p, 'binders-new-button');
+	t.eq(await p.ev(`document.querySelector('${AL} .binders-new-button').getAttribute('aria-label')`), 'New note', 'New makes notes only: a Longform project has no folders, so it is “New note”');
 	await p.click(nb.x, nb.y);
-	t.eq(j(await menuItems(p)), j(['New note']), 'New makes notes only: a Longform project has no folders');
-	await clickMenu(p, 'New note');
+	t.eq(await p.ev(`!!document.querySelector('.menu')`), false, 'and opens no menu');
 	// (the card just dragged is selected: the new scene goes after it, its name ready to type)
 	await until(p, `document.activeElement?.matches('${AL} .binders-card-title input')`);
 	await p.type('Customs');
@@ -1630,7 +1630,6 @@ bug('“New note” in the manuscript with a filter on: the new note shows, to b
 	await clickEnd(p, 'The keeper');
 	const nb = await toolbar(p, 'binders-new-button');
 	await p.click(nb.x, nb.y);
-	await clickMenu(p, 'New note');
 	await p.sleep(700);
 	await p.type('Named in the manuscript');
 	await p.key('Enter');

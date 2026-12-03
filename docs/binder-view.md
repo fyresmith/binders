@@ -39,7 +39,7 @@ From left to right:
 | **Undo** and **Redo** | Take back and make again the last change made by hand to the binder. Dimmed when there is nothing to do; the tooltip says what it would do. On a narrow pane **Redo** is in **More options** instead, and on a touch screen in a pane under about 300 px so is **Undo**. See [Undo and redo](undo.md) |
 | **Arrange** | On the corkboard: lays the cards out in a grid or by label. See [Corkboard](corkboard.md#arrange-by-label). On the timeline: which way time runs, down or across. See [Timeline](timeline.md#time-down-or-across) |
 | **Filter** | Shows only the notes that match conditions on any property, in all four modes ([Filters](filters.md)) |
-| **New** | Makes a new note or a new folder (on the timeline, a note); with a templates folder, also a note from a template, and the template this folder's new notes start from (see [Templates](templates.md)) |
+| **New** | Opens a menu to make a new note or a new folder, and, with a templates folder, a note from a template and the template this folder's new notes start from (see [Templates](templates.md)). Where a note is all it could make (the manuscript and the timeline, and any mode in a Longform project, with no templates folder note), the button is **New note** and makes the note with one click |
 | The focus button | Manuscript only, at the end of the toolbar: goes into [focus mode](focus-mode.md) |
 
 On a phone the buttons show their icons alone.
@@ -62,8 +62,11 @@ The breadcrumb takes you back up. Cards dragged onto a name in the breadcrumb mo
 ## Adding notes and folders
 
 - **New** in the toolbar makes a **New note** or a **New folder**. With a card or row selected, the new one goes
-  right after it; otherwise it goes last. On the timeline it makes a note at the end of the binder order, with no
-  story date, so it appears in the undated tray.
+  right after it; otherwise it goes last. In the manuscript and on the timeline, and in a Longform project (which
+  has no folders), a note is all it could make, so the button says **New note** and makes one with a single click,
+  no menu. Once your templates folder has a note, it is **New** again, with the template rows (see
+  [Templates](templates.md)). On the timeline the note goes at the end of the binder order, with no story date, so
+  it appears in the undated tray.
 - Right-click empty space on the corkboard for the same two.
 - **New scene here** in a binder folder's right-click menu in the file explorer adds one to that folder. As a
   command, it adds a note right after the note you have open, or where the binder view would put one.

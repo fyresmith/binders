@@ -1186,9 +1186,9 @@ test('phone: “New” makes a note after the section with the caret, named in p
 	t.eq(await count(), '108 words', 'follows the typing, before it’s saved');
 	// New: after the section the caret is in
 	const add = await p.at(`${LEAF} .binders-new-button`);
+	t.eq(await p.ev(`document.querySelector('${LEAF} .binders-new-button').getAttribute('aria-label')`), 'New note', 'the button is “New note”: a note is all New would offer');
 	await tap(p, add.x, add.y, 400);
-	t.eq(j(await menuItems(p)), j(['New note']), 'New: a note');
-	t.ok(await menuTap(p, 'New note'), 'New note');
+	t.eq(await p.ev(`!!document.querySelector('.menu')`), false, 'one tap, no menu');
 	await until(p, `!!app.vault.getAbstractFileByPath(${j(L + 'Part One/Untitled.md')})`);
 	await p.sleep(700);
 	t.eq(await p.ev(`document.activeElement.classList.contains('is-renaming') && getSelection().toString()`), 'Untitled', 'its title is ready to type over');
@@ -1251,7 +1251,6 @@ test('phone: under a filter, typing in a section that passes; “New” under th
 	// New under the filter
 	const add = await p.at(`${LEAF} .binders-new-button`);
 	await tap(p, add.x, add.y, 400);
-	await menuTap(p, 'New note');
 	await until(p, `!!app.vault.getAbstractFileByPath(${j(L + 'Part One/Untitled.md')})`);
 	await p.sleep(700);
 	t.ok((await titles(p)).includes('Untitled'), 'a note made under the filter shows: ' + j(await titles(p)));
@@ -1469,7 +1468,6 @@ test('phone: an empty binder says so and “New” starts its first note; a fold
 	t.ok(await p.ev(`(() => { const e = document.querySelector('${LEAF} .binders-manuscript .binders-empty').getBoundingClientRect(), n = document.querySelector('.mobile-navbar').getBoundingClientRect(); return e.bottom <= n.top && e.right <= innerWidth; })()`), 'above the navigation bar');
 	const add = await p.at(`${LEAF} .binders-new-button`);
 	await tap(p, add.x, add.y, 400);
-	await menuTap(p, 'New note');
 	await until(p, `!!app.vault.getAbstractFileByPath('Blank/Untitled.md')`);
 	await p.sleep(700);
 	t.eq(await p.ev(`document.activeElement.classList.contains('is-renaming')`), true, '“New” makes the first note, its title ready to type');

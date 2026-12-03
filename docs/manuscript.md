@@ -63,7 +63,7 @@ with its synopsis under it, in softer type; a note is its title in bold and its 
 - **Tab** walks the titles and synopses; so do the Up and Down arrows. Enter on a synopsis edits it; Enter on a title
   goes to its text.
 - The find bar and focus mode need the text: opening either shows it again.
-- **New** makes the note after the one in hand with its title ready to type over, and its line says "Add a synopsis".
+- **New note** in the toolbar (one click, no menu) makes the note after the one in hand with its title ready to type over, and its line says "Add a synopsis".
 - A [filter](filters.md) applies as it does to the text. In a binder made by a newer version of Binders, or one that is
   read only, synopses are shown and none is offered to add.
 

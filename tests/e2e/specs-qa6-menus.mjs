@@ -1388,12 +1388,12 @@ test('manuscript: a section title’s menu (the card’s), New note after this, 
 }));
 let it2;
 
-test('manuscript toolbar: New menu has New note only (no New folder), and it makes a note after the section the cursor is in', tidied(async (p, h, t) => {
+test('manuscript toolbar: New is “New note” (the menu would have held that and no folder), and one click makes a note after the section the cursor is in', tidied(async (p, h, t) => {
 	await fresh(p);
 	await setMode(p, 'manuscript');
+	t.eq(await p.ev(`document.querySelector('${BTN('binders-new-button')}').getAttribute('aria-label')`), 'New note', 'the button says what it does');
 	await click(p, BTN('binders-new-button'));
-	t.eq(j(await titles(p)), j(['New note']), 'one item');
-	await choose(p, 'New note');
+	t.eq(await p.ev(`!!document.querySelector('.menu')`), false, 'and opens no menu');
 	await p.sleep(900);
 	log('manuscript New note: focus', await focusIs(p));
 	await p.type('Added');
@@ -2707,9 +2707,8 @@ test('a Longform project: the views’ menus leave out what a flat project can�
 	t.ok(!card.some((x) => ['Put in a new folder', 'Move to', 'Ungroup', 'Export...'].includes(x)), 'no folder items on a Longform note');
 	t.ok(['Open', 'Rename', 'Set status', 'Move', 'More', 'Delete'].every((x) => card.includes(x)), 'the rest are there');
 	await closeMenus(p);
-	await click(p, BTN('binders-new-button'));
-	t.eq(j(await titles(p)), j(['New note']), 'New offers New note only');
-	await closeMenus(p);
+	t.eq(await p.ev(`document.querySelector('${BTN('binders-new-button')}').getAttribute('aria-label')`), 'New note', 'New is “New note”, with no folder to offer, so it has no menu');
+	t.eq(await p.ev(`document.querySelector('${BTN('binders-new-button')}').getAttribute('aria-haspopup')`), null, 'and says it opens none');
 	await click(p, BTN('binders-arrange-button'));
 	t.eq(j(await titles(p)), j(['In a grid', 'By label, across', 'By label, down', 'Show unused labels']), 'Arrange has no “Show notes in subfolders”');
 	await closeMenus(p);

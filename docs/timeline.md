@@ -115,7 +115,7 @@ As on the corkboard:
   nearest card that way. Home and End go to the first and last. Shift with an arrow extends the selection.
 - The [inspector](inspector.md) shows the card you're on.
 
-**New** in the toolbar makes a note at the end of the folder shown. It has no date, so it appears in the tray.
+**New note** in the toolbar makes a note at the end of the folder shown, with one click. It has no date, so it appears in the tray.
 
 **Filter** works here as in the other modes ([Filters](filters.md)): only the scenes that match are shown, and the
 numbers are the scenes' places in the book, as without a filter. [Find](find-and-replace.md) lights the cards whose notes have a match.

@@ -49,7 +49,7 @@ The selection box drawn on empty space is for a mouse or a pen. A finger on empt
 
 ## The toolbar
 
-On a phone the toolbar's buttons are icons. **New** is a plus sign.
+On a phone the toolbar's buttons are icons. **New** (**New note**, where a note is all it makes) is a plus sign.
 
 - **Targets:** in a pane narrower than 360 px the word count in the toolbar is its number alone. Tap it to open the
   progress window, where the target and the deadline are set. In an even narrower one it goes, and **Set word count

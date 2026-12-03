@@ -129,6 +129,13 @@ async function menuTapOne(p, title) {
 	await tap(p, at.x, at.y);
 	return true;
 }
+/** Taps the toolbar's New for a note: where New offers only a note (the manuscript, the timeline, a Longform project) the
+    button is “New note” and makes it at once; elsewhere it is a menu, and “New note” is chosen from it. */
+async function tapNew(p) {
+	const direct = await p.ev(`document.querySelector('${LEAF} .binders-new-button')?.getAttribute('aria-label') === 'New note'`);
+	await tapEl(p, `${LEAF} .binders-new-button`);
+	if (!direct) await pick(p, 'New note'); else await p.sleep(300);
+}
 /** Taps one menu item after another (a submenu's parent, then its item). Throws with what the menu had if one's missing. */
 async function pick(p, ...titles) {
 	for (const t of titles) { if (!(await menuTap(p, t))) throw new Error(`no “${t}” in the menu: ${j(await menuItems(p))}`); await p.sleep(300); }
@@ -348,8 +355,7 @@ for (const [dev, size] of [['phone (390 × 844)', PHONE], ['small phone (320 × 
 			// eight scenes from the toolbar's New, Enter after each
 			await keyboard(p, size, true);
 			for (const n of NAMES.slice(0, 8)) {
-				await tapEl(p, `${LEAF} .binders-new-button`);
-				await pick(p, 'New note');
+				await tapNew(p);
 				await until(p, `document.activeElement?.matches('${LEAF} .binders-card[data-path] input')`, 3000);
 				S.eq(await p.ev(`document.activeElement.tagName + '.' + document.activeElement.className`), 'INPUT.binders-edit-field', `the field for “${n}” has the keyboard`);
 				await p.type(n);
@@ -371,7 +377,7 @@ for (const [dev, size] of [['phone (390 × 844)', PHONE], ['small phone (320 × 
 			await pick(p, 'New note');
 			S.eq(await p.ev(`document.activeElement.tagName + '.' + document.activeElement.className`), 'INPUT.binders-edit-field', 'New → New note makes a card, its title a field');
 			for (const [i, n] of NAMES.slice(8, 12).entries()) {
-				if (i) { await tapEl(p, `${LEAF} .binders-new-button`); await pick(p, 'New note'); await until(p, `document.activeElement?.matches('${LEAF} .binders-card[data-path] input')`, 3000); }
+				if (i) { await tapNew(p); await until(p, `document.activeElement?.matches('${LEAF} .binders-card[data-path] input')`, 3000); }
 				await p.type(n); await p.key('Enter'); await until(p, `!!app.vault.getAbstractFileByPath(${j(N + n + '.md')})`, 3000); await p.sleep(350);
 			}
 			await p.sleep(400);
@@ -380,8 +386,7 @@ for (const [dev, size] of [['phone (390 × 844)', PHONE], ['small phone (320 × 
 			await modeByTouch(p, 'Outliner');
 			await shot(p, `${tag}-1a-06-outliner`);
 			for (const n of NAMES.slice(12, 16)) {
-				await tapEl(p, `${LEAF} .binders-new-button`);
-				await pick(p, 'New note');
+				await tapNew(p);
 				await until(p, `document.activeElement?.tagName === 'INPUT'`, 3000);
 				const f = await p.ev(`({ tag: document.activeElement.tagName, value: document.activeElement.value ?? null, sel: document.activeElement.selectionEnd - document.activeElement.selectionStart })`);
 				S.ok(f.tag === 'INPUT' && f.value === 'Untitled' && f.sel === 8, `outliner, New note: the new row’s name is selected to type over (${j(f)})`);
@@ -394,9 +399,9 @@ for (const [dev, size] of [['phone (390 × 844)', PHONE], ['small phone (320 × 
 			// four in the manuscript
 			await modeByTouch(p, 'Manuscript');
 			for (const n of NAMES.slice(16, 20)) {
+				S.eq(await p.ev(`document.querySelector('${LEAF} .binders-new-button').getAttribute('aria-label')`), 'New note', 'the toolbar’s button, in the manuscript, is “New note”');
 				await tapEl(p, `${LEAF} .binders-new-button`);
-				S.eq(j(await menuItems(p)), j(['New note']), 'the toolbar’s New, in the manuscript');
-				await pick(p, 'New note');
+				S.eq(await p.ev(`!!document.querySelector('.menu')`), false, 'and one tap opens no menu');
 				await until(p, `document.activeElement?.classList.contains('is-renaming')`, 3000);
 				const f = await p.ev(`({ renaming: document.activeElement.classList.contains('is-renaming'), sel: getSelection().toString() })`);
 				S.ok(f.renaming && f.sel === 'Untitled', `manuscript, New note: the new section’s title is selected to type over (${j(f)})`);
@@ -932,8 +937,7 @@ for (const [dev, size] of TABLETS) {
 			S.ok(await p.ev(`document.querySelector(${j(explorerRow('Novel'))})?.classList.contains('is-active')`), 'the explorer marks the folder shown, as it marks the open note: ' + await p.ev(`document.querySelector(${j(explorerRow('Novel'))})?.className`));
 			// six scenes and a folder, typed on the keyboard
 			for (const n of NAMES.slice(0, 6)) {
-				await tapEl(p, `${LEAF} .binders-new-button`);
-				await pick(p, 'New note');
+				await tapNew(p);
 				await until(p, `document.activeElement?.matches('${LEAF} .binders-card[data-path] input')`, 3000);
 				await keys(p, n); await p.key('Enter'); await until(p, `!!app.vault.getAbstractFileByPath(${j(N + n + '.md')})`, 3000); await p.sleep(300);
 			}
@@ -1458,8 +1462,7 @@ for (const [dev, size] of [['phone (390 × 844)', PHONE], ['tablet upright (820 
 			await p.sleep(400); await flush(p);
 			S.eq((await fm(p, N + 'Two.md'))?.synopsis, 'Before and after.', 'and saved once');
 			// a new note's name
-			await tapEl(p, `${LEAF} .binders-new-button`);
-			await pick(p, 'New note');
+			await tapNew(p);
 			await p.type('Twenty');
 			await away(p);
 			S.eq(j(await active(p)), j({ tag: 'INPUT', value: 'Twenty', renaming: false }), 'a new note’s name: still open, as typed');
@@ -1548,8 +1551,7 @@ for (const [dev, size] of [['phone (390 × 844)', PHONE], ['tablet upright (820 
 			await p.sleep(400); await flush(p);
 			S.eq((await fm(p, N + 'Two.md'))?.synopsis, 'Left half done', 'taken up again where it was left');
 			// a new note's name, half typed: the note is made with it (nothing typed is dropped), once
-			await tapEl(p, `${LEAF} .binders-new-button`);
-			await pick(p, 'New note');
+			await tapNew(p);
 			await p.type('Half a na');
 			await away(p, true);
 			await p.sleep(500);
@@ -1662,8 +1664,7 @@ test('phone 3c. the drawer opened, and the mode switched, in the middle of each 
 		await p.sleep(600);
 		S.eq(count(await read(p, 'Novel/Eight.md'), 'typed, then the corkboard'), 1, 'the manuscript’s text typed just before the mode changes is in the note, once');
 		// a new note's name, half typed
-		await tapEl(p, `${LEAF} .binders-new-button`);
-		await pick(p, 'New note');
+		await tapNew(p);
 		await p.type('Half typed');
 		await p.ev(`(() => { ${VIEW}.setMode('outliner'); return 1; })()`);
 		await p.sleep(900);
@@ -1863,8 +1864,7 @@ test('phone 5. one note’s menu in each mode and in the file explorer: the same
 		await modeByTouch(p, 'Corkboard');
 		const c = await see(p, card('Novel/Chapter 1/Two.md'));
 		await tap(p, c.x, c.t + c.h - 14);
-		await tapEl(p, `${LEAF} .binders-new-button`);
-		await pick(p, 'New note');
+		await tapNew(p);
 		await until(p, `document.activeElement?.tagName === 'INPUT'`, 3000);
 		await p.type('From the board');
 		await p.key('Enter');
@@ -1877,8 +1877,7 @@ test('phone 5. one note’s menu in each mode and in the file explorer: the same
 		await modeByTouch(p, 'Outliner');
 		const r = await see(p, ocell('Novel/Chapter 1/Two.md', 'label'));
 		await tap(p, r.x, r.y);
-		await tapEl(p, `${LEAF} .binders-new-button`);
-		await pick(p, 'New note');
+		await tapNew(p);
 		await until(p, `document.activeElement?.tagName === 'INPUT'`, 3000);
 		await p.type('From the outliner');
 		await p.key('Enter');
@@ -1977,9 +1976,7 @@ test('phone 6. a Longform project: every mode shows it in Longform’s order wit
 		const ORDER = ['Harbor', 'Ticket office', 'The crossing', 'Island', 'Return'];
 		S.eq(j(base(await cardsIn(p))), j(ORDER), 'the corkboard: Longform’s scenes in its order, without the note it ignores');
 		S.ok(await p.ev(`!!document.querySelector('${LEAF} .binders-group.is-indented')`), 'the indented scenes show as a group');
-		await tapEl(p, `${LEAF} .binders-new-button`);
-		S.eq(j(await menuItems(p)), j(['New note']), 'New has no “New folder” in a Longform project');
-		await gone(p);
+		S.eq(await p.ev(`document.querySelector('${LEAF} .binders-new-button')?.getAttribute('aria-label')`), 'New note', 'New has no “New folder” in a Longform project: it is “New note”, one tap');
 		await cardMenu(p, LF + 'Harbor.md');
 		const lfAll = await menuItemsAllTouch(p, tap); // (it would be in the Move drawer)
 		S.ok(!lfAll.includes('Put in a new folder') && lfAll.includes('Move'), 'nor has a card’s menu “Put in a new folder” (Move has up and down only): ' + j(lfAll));
@@ -2017,16 +2014,14 @@ test('phone 6. a Longform project: every mode shows it in Longform’s order wit
 		await modeByTouch(p, 'Corkboard');
 		await p.ev(`(() => { ${CORK}.scrollTop = ${CORK}.scrollHeight; return 1; })()`);
 		await p.sleep(300);
-		await tapEl(p, `${LEAF} .binders-new-button`);
-		await pick(p, 'New note');
+		await tapNew(p);
 		await p.type('Epilogue');
 		await p.key('Enter');
 		await until(p, `!!app.vault.getAbstractFileByPath(${j(LF + 'Epilogue.md')})`, 3000);
 		await p.key('Escape');
 		await p.sleep(500);
 		await modeByTouch(p, 'Manuscript');
-		await tapEl(p, `${LEAF} .binders-new-button`);
-		await pick(p, 'New note');
+		await tapNew(p);
 		await until(p, `document.activeElement?.classList.contains('is-renaming')`, 3000);
 		await p.type('Coda');
 		await p.key('Enter');
@@ -2281,8 +2276,7 @@ bug('phone: a new note’s name is typed in sight, above the floating navigation
 			await open(p, 'Novel');
 			for (const mode of ['corkboard', 'outliner', 'manuscript']) {
 				await setMode(p, mode);
-				await tapEl(p, `${LEAF} .binders-new-button`);
-				await pick(p, 'New note');
+				await tapNew(p);
 				await p.sleep(700);
 				seen[`${w} ${mode}`] = await fieldInSight(p);
 				await shot(p, `bug-new-name-${w}-${mode}`);
@@ -2396,8 +2390,7 @@ ux('phone corkboard: “New” in the toolbar puts the note after the selected c
 		await open(p, L + 'Part One');
 		const c = await see(p, card(L + 'Part One/Arrival.md'));
 		await tap(p, c.x, c.t + c.h - 14);
-		await tapEl(p, `${LEAF} .binders-new-button`);
-		await pick(p, 'New note');
+		await tapNew(p);
 		await until(p, `document.activeElement?.tagName === 'INPUT'`, 3000);
 		await p.type('From the corkboard');
 		await p.key('Enter');
@@ -2407,8 +2400,7 @@ ux('phone corkboard: “New” in the toolbar puts the note after the selected c
 		await setMode(p, 'outliner');
 		const r = await see(p, ocell(L + 'Part One/The keeper.md', 'label') ) ?? await see(p, ocell(L + 'Part One/The keeper.md', 'status'));
 		await tap(p, r.x, r.y);
-		await tapEl(p, `${LEAF} .binders-new-button`);
-		await pick(p, 'New note');
+		await tapNew(p);
 		await until(p, `document.activeElement?.tagName === 'INPUT'`, 3000);
 		await p.type('From the outliner');
 		await p.key('Enter');
