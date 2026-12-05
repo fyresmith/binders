@@ -216,7 +216,7 @@ export async function launch({ vault = VAULT, theme = 'light', width = 1440, hei
 		await sleep(250);
 	}
 	await sleep(400);
-	await ev(`document.querySelectorAll('.modal-close-button').forEach(b => b.click())`).catch(() => {});
+	await ev(`document.querySelectorAll('.modal > :is(.modal-close-button, .modal-header-button)').forEach(b => b.click())`).catch(() => {});
 	// headless, activeWindow points at an about:blank iframe (or Obsidian's notice window), so Obsidian's hotkeys never
 	// fire and menus shown without a position open there: focus the main window again (after a reload too)
 	const focusMain = () => ev(`(() => { window.dispatchEvent(new FocusEvent('focus')); window.activeWindow = window; window.activeDocument = document; return 1; })()`);

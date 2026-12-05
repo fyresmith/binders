@@ -141,7 +141,8 @@ function helpers(p) {
 			await p.send('Emulation.setDeviceMetricsOverride', { width: p.width, height: p.height, deviceScaleFactor: 1, mobile: false });
 			await p.ev(`(() => { app.workspace.leftSplit.expand(); app.workspace.rightSplit.collapse(); return 1; })()`);
 			await p.ev(`(async () => {
-				document.querySelectorAll('.modal-close-button').forEach(b => b.click());
+				// every dialog: a plain one's X is .modal-close-button, one with Obsidian's header (since 1.13) .modal-header-button
+				document.querySelectorAll('.modal > :is(.modal-close-button, .modal-header-button)').forEach(b => b.click());
 				// the layout saved in mobile mode, so a test that switches to mobile starts from the same one every time
 				const mobile = app.vault.configDir + '/workspace-mobile.json'; if (await app.vault.adapter.exists(mobile)) await app.vault.adapter.remove(mobile);
 				const leaves = []; app.workspace.iterateRootLeaves(l => { leaves.push(l); }); leaves.forEach(l => l.detach()); // not while iterating
