@@ -25,12 +25,12 @@
   Longform integration, the scene operations (split, merge, duplicate, group), shared undo and redo of changes, arrange by
   label, snapshots (a note's, and a folder's or binder's), find and replace across a binder (0.49.0), focus mode, export (EPUB, DOCX, PDF, a Scrivener project) and
   import from Scrivener and from Word, Markdown or text, with an editable preview, and "Split at headings...". Story dates and the timeline's
-  display, card editing and date menus are built; dragging to set dates is not. What is on `main` and not yet
+  display, card editing, date menus and dragging to set dates are built, and so are a book's own calendar and eras
+  (`src/time/calendar.ts`), saved filters, revision tasks, binder structures and the Progress window. What is on `main` and not yet
   released is under `## Unreleased` in `CHANGELOG.md`. `docs/dev/architecture.md` is the map of the code; the milestone table in
   `docs/dev/plan.md` has the history.
 - **Left before 1.0** (`ROADMAP.md`, in its order; the maintainer's decision, 2026-10-10: every major feature is
-  built before 1.0 and nothing is held for after it): further import formats (`.odt`, `.rtf`), progress over time, saved filters, an editor's changes brought back, revision notes, a binder from
-  a structure, timeline dragging, custom calendars and eras, and thinning the automatic snapshots. Then
+  built before 1.0 and nothing is held for after it): what is left of progress (an estimated past for a book that already exists, and revision counted beside words), further import formats (`.odt`, `.rtf`), thinning the automatic snapshots, export of a selection or a saved filter, named export presets, and an editor's changes brought back. Then
   hardening: export's checks by other hands (`docs/dev/export.md`, "Not verified yet"), real devices (he has an
   iPhone; no iPad or Android yet, and the emulated phone and tablet tests are the suite's standard), a QA round,
   the open issues.
