@@ -8330,3 +8330,12 @@ input.binders-filter-name {
 	outline: none;
 	box-shadow: none;
 }
+
+/* PROTOTYPE: revision passes. The words new since each pass, in that pass's colour. */
+.binders-pass-1 { color: var(--binders-pass-1, var(--color-red)); }
+.binders-pass-2 { color: var(--binders-pass-2, var(--color-blue)); }
+.binders-pass-3 { color: var(--binders-pass-3, var(--color-green)); }
+.binders-pass-4 { color: var(--binders-pass-4, var(--color-purple)); }
+.binders-pass-5 { color: var(--binders-pass-5, var(--color-orange)); }
+.binders-pass-cut { text-decoration: line-through; opacity: 0.7; }
+.binders-pass-cut.is-block { padding: var(--size-2-2) 0; }
