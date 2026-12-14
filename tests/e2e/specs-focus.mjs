@@ -1414,6 +1414,7 @@ test('a phone and a tablet: an open sidebar is out of the way in focus and the p
 		if (!tablet) return;
 		t.eq(j(await side(p)), j(before), 'the pinned one is back as it was');
 		await p.ev(`(() => { app.workspace.leftSplit.togglePinned(); return 1; })()`);
+		await p.sleep(700); // (unpinned, it closes)
 		// one lying over a tablet's page, not pinned
 		await open(p);
 		t.ok((await side(p)).drawer > 200, 'open over the page');

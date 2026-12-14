@@ -2,7 +2,7 @@
 // switch in src/view/manuscript.ts). Golden rule 2 lives here: a switch while typing, a mount in flight, a quit, an
 // outside edit, and every synopsis edit, are checked against the disk byte for byte, and a note's body is never written
 // by this display.
-import { readFileSync, existsSync, readdirSync, statSync } from 'fs';
+import { chmodSync, readFileSync, existsSync, readdirSync, statSync } from 'fs';
 import { join, relative } from 'path';
 import { VIEW, clickMenu, closeMenus, menuItems, openView, until, withTidy } from './view-helpers.mjs';
 
@@ -219,27 +219,23 @@ test('a switch is refused, and the typing kept, when the note cannot be written'
 	await openMs(p);
 	await focusEnd(p, KEEPER);
 	await p.type(' Unwritable.');
-	await p.ev(`(() => { const a = app.vault.adapter, w = a.write; window.__w = w; a.write = async function (...args) { if (args[0] === ${J(KEEPER)}) throw new Error('disk full'); return w.apply(this, args); }; return 1; })()`);
-	await toggle(p);
-	await p.sleep(1500);
-	t.eq(await showing(p), false, 'the page stays on the text');
-	p.errors.length = 0; // (the failures are the test's own)
-	t.ok(await p.ev(`${scene(KEEPER)}.live?.editor.getValue().includes('Unwritable.')`), 'with what was typed still in its editor');
-	t.ok(!disk(p, KEEPER).includes('Unwritable.'), 'the words are in the editor only');
-	// (the disk is back; Obsidian does not try the write again by itself, and the page does not go on without it)
-	await p.ev(`(() => { app.vault.adapter.write = window.__w; document.querySelectorAll('.notice').forEach(n => n.remove()); return 1; })()`);
-	await p.sleep(300);
-	await toggle(p);
-	await p.sleep(1500);
-	t.eq(await showing(p), false, 'asked again, the page still does not go on while the words are not on disk');
-	p.errors.length = 0;
+	const at = join(p.vaultDir, KEEPER);
+	chmodSync(at, 0o444); // (the note can't be written, by any of Obsidian's ways)
+	try {
+		await toggle(p);
+		await p.sleep(1500);
+		t.eq(await showing(p), false, 'the page stays on the text');
+		t.ok(await p.ev(`${scene(KEEPER)}.live?.editor.getValue().includes('Unwritable.')`), 'with what was typed still in its editor');
+		t.ok(!disk(p, KEEPER).includes('Unwritable.'), 'the words are in the editor only');
+		await toggle(p);
+		await p.sleep(1500);
+		t.eq(await showing(p), false, 'asked again, the page still does not go on while the words are not on disk');
+	} finally { chmodSync(at, 0o644); }
 	await p.ev(`(() => { document.querySelectorAll('.notice').forEach(n => n.remove()); return 1; })()`);
-	await focusEnd(p, KEEPER);
-	await p.type('!');
 	await toggle(p);
-	t.ok(await waitShowing(p), 'and once they are written the switch goes through');
-	t.ok(await wait(p, () => disk(p, KEEPER).includes('Unwritable.!')), 'with the words on disk');
-	p.errors.length = 0;
+	t.ok(await waitShowing(p), 'and once they can be written the switch goes through');
+	t.ok(await wait(p, () => disk(p, KEEPER).includes('Unwritable.')), 'with the words on disk');
+	p.errors.length = 0; // (the failures are the test's own)
 });
 
 // ---- 2. synopses drawn and edited ----
