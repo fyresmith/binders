@@ -79,10 +79,15 @@ row.
 
 - Items in the folder that `contents` doesn't mention appear after the listed items of their own folder: folders first,
   then notes, each by name (numbers in names in order, upper and lower case alike), as the file explorer lists them.
-- Items in `contents` that don't exist are ignored, and dropped the next time Binders writes the list. If more than
-  half of the entries are missing (and weren't renamed or deleted in Binders' sight), they're kept, after the others: the
-  list most likely describes another folder (a binder note moved here by mistake), and moving the note back finds its
-  order intact.
+- Items in `contents` that don't exist are ignored. One that was there and is gone is dropped the next time Binders
+  writes the list. One this device has never seen keeps its place: a sync can bring the list before the notes it names.
+  It is dropped by the first write more than a week after the first write that missed it (each device keeps that date
+  for itself, not in the note).
+- If more than half of the entries are missing (and weren't renamed or deleted in Binders' sight), they're kept
+  whatever their age: the list most likely describes another folder (a binder note moved here by mistake), and moving
+  the note back finds its order intact.
+- If the binder note can't be written (another program has it open), the change waits and is tried again until it can
+  be; after some seconds Binders says so.
 - A binder note moved to another folder makes that folder the binder (if nothing else does), with the note's list read
   afresh.
 - Duplicate entries count once. Paths that leave the folder (`..`) are ignored.

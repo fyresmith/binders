@@ -1,4 +1,4 @@
-import { applyOps, checkFormat, cleanPath, copyIn, diskList, diskPath, orderIn, isBinderNote, isFolderNote, moveTo, orderChildren, readIndex, relPath, removeFrom, renameIn, restoreIn, settleNames, stepIndex, UnsupportedBinder } from '../src/model';
+import { applyOps, checkFormat, cleanPath, copyIn, diskList, diskPath, orderIn, isBinderNote, isFolderNote, keepPlaces, moveTo, orderChildren, readIndex, relPath, removeFrom, renameIn, restoreIn, settleNames, stepIndex, UnsupportedBinder } from '../src/model';
 import { done, eq, ok } from './harness';
 
 const j = (x: unknown) => JSON.stringify(x);
@@ -213,6 +213,20 @@ const j = (x: unknown) => JSON.stringify(x);
 	eq(j(orderChildren(contents, 'Part 7/', kids[7])), j(Array.from({ length: 25 }, (_, n) => `Part 7/Scene ${n}`)), 'and the order is still the list’s');
 	const again = contents.slice(); again.reverse();
 	eq(j(orderChildren(again, 'Part 7/', kids[7])), j(Array.from({ length: 25 }, (_, n) => `Part 7/Scene ${24 - n}`)), 'a different list is read again');
+}
+
+// notes a sync has yet to bring keep their places through a write
+{
+	const run = (list: string[], ops: Parameters<typeof applyOps>[1], there: string[]) => {
+		const has = new Set(there);
+		return j(keepPlaces(list, applyOps(list, ops, there).filter((p) => has.has(p)), ops, (p) => !has.has(p)));
+	};
+	eq(run(['N1', 'N2', 'A', 'B', 'C'], [{ op: 'move', item: 'C', folder: '', index: 1 }], ['A', 'B', 'C']), j(['N1', 'N2', 'A', 'C', 'B']), 'three at the top stay there, in order');
+	eq(run(['A', 'N', 'B', 'C'], [{ op: 'move', item: 'A', folder: '', index: 2 }], ['A', 'B', 'C']), j(['N', 'B', 'C', 'A']), 'the neighbour before was moved: it stays by the one after');
+	eq(run(['P/', 'P/x', 'P/N', 'P/y', 'B'], [{ op: 'move', item: 'P/', folder: '', index: 1 }], ['P/', 'P/x', 'P/y', 'B']), j(['B', 'P/', 'P/x', 'P/N', 'P/y']), 'one in a folder that is moved goes with it');
+	eq(run(['P/', 'P/x', 'P/N', 'B'], [{ op: 'rename', from: 'P/', to: 'Q/' }], ['Q/', 'Q/x', 'B']), j(['Q/', 'Q/x', 'Q/N', 'B']), 'and follows the folder’s new name');
+	eq(run(['P/', 'P/N', 'B'], [{ op: 'remove', item: 'P/' }], ['B']), j(['B']), 'a folder deleted takes it along');
+	eq(run(['A', 'G/', 'G/n', 'G/m', 'B'], [{ op: 'move', item: 'B', folder: '', index: 0 }], ['A', 'B']), j(['B', 'A', 'G/', 'G/n', 'G/m']), 'a whole folder yet to come, with its order');
 }
 
 done('model');

@@ -42,7 +42,7 @@ const writes = (p) => p.ev(`window.__writes`);
  *   - `contents` has no entry twice, and no entry for a file that isn't there
  *   - what the store shows for every folder starts with the listed items, in the listed order, and has every item
  */
-async function audit(p, { root = 'The Lighthouse', note = NOTE, settle = 1000, strict = true } = {}) {
+async function audit(p, { root = 'The Lighthouse', note = NOTE, settle = 1000, strict = true, waits = [] } = {}) {
 	await flush(p); await p.sleep(settle); await flush(p);
 	const info = await p.ev(`(async () => {
 		const adapter = app.vault.adapter, out = { disk: {}, tree: {}, order: {}, snapshots: {} };
@@ -71,7 +71,9 @@ async function audit(p, { root = 'The Lighthouse', note = NOTE, settle = 1000, s
 		const isF = e.endsWith('/'), parts = e.replace(/\/$/, '').split('/'), name = parts.pop(), dir = [root, ...parts].join('/'), d = info.disk[dir];
 		return !!d && (isF ? d.folders.includes(name) : d.files.includes(name + '.md') || d.files.includes(name));
 	};
-	if (strict) for (const e of list) if (!has(e)) problems.push('listed but not there: ' + e);
+	// (`waits`: names never seen here, which a write keeps for a while, as a sync may bring the list first: exactly these)
+	if (strict) for (const e of list) if (!has(e) && !waits.includes(e)) problems.push('listed but not there: ' + e);
+	for (const e of waits) if (!list.includes(e)) problems.push('no longer waited for: ' + e);
 	const hidden = (dir, name) => (dir === root && name === note.split('/').pop()) || (dir !== root && name === dir.split('/').pop() + '.md');
 	for (const dir of Object.keys(info.order)) {
 		const rel = dir === root ? '' : dir.slice(root.length + 1) + '/';
@@ -315,13 +317,13 @@ test('hand: entries removed from the list show after the listed ones, by name, a
 	t.eq(c.length, LIST.length, 'every item written down: ' + j(c));
 }));
 
-test('hand: duplicates, a reordered list and entries for files that aren’t there are cleaned by the next write, and nothing else changes', withTidy(async (p, h, t) => {
+test('hand: duplicates are cleaned by the next write, names of notes never here stay, and nothing else changes', withTidy(async (p, h, t) => {
 	const text = `---\nbinder: 1\nsynopsis: Kept\ncontents:\n  - Epilogue\n  - Ghost\n  - Epilogue\n  - Part Two/\n  - Part Two/The wreck\n  - Part Two/Nope\n  - Prologue\n  - Part One/\n---\nbody\n`;
 	await edit(p, text);
 	await p.ev(`${B}.moveUp(${file('The Lighthouse/Part Two')}).then(() => 1)`);
-	await clean(p, t, 'after a move', {});
+	await clean(p, t, 'after a move', { waits: ['Ghost', 'Part Two/Nope'] });
 	const c = await contents(p);
-	t.eq(j(c.slice(0, 2)), j(['Part Two/', 'Part Two/The wreck']), 'Part Two went up to the top of the hand-made order: ' + j(c));
+	t.eq(j(c.filter((x) => !/Ghost|Nope/.test(x)).slice(0, 2)), j(['Part Two/', 'Part Two/The wreck']), 'Part Two went up to the top of the hand-made order: ' + j(c));
 	t.eq(c.indexOf('Epilogue') > c.indexOf('Part Two/'), true, 'Epilogue (listed twice) is once, after it: ' + j(c));
 	t.ok(/synopsis: Kept/.test(await read(p, NOTE)), 'the other property stays');
 	t.eq(split(await read(p, NOTE)).body, 'body\n', 'the body');
@@ -331,7 +333,7 @@ test('hand: wrong types in the list (objects, nulls, booleans, nested lists, num
 	await edit(p, `---\nbinder: 1\ncontents:\n  - Prologue\n  - null\n  - true\n  - {a: 1}\n  - [Part One/, Epilogue]\n  - 3.5\n  - ""\n  - " "\n  - Epilogue\n---\nbody\n`);
 	t.eq(j(await kids(p, 'The Lighthouse')), j(['Prologue.md', 'Epilogue.md', 'Part One', 'Part Two']), 'the usable entries order: ' + j(await kids(p, 'The Lighthouse')));
 	await p.ev(`${B}.moveUp(${file('The Lighthouse/Epilogue.md')}).then(() => 1)`);
-	await clean(p, t, 'after a move', {});
+	await clean(p, t, 'after a move', { waits: ['3.5'] }) /* a number is a name: a note can be called 3.5 */;
 	const raw = split(await read(p, NOTE)).yaml;
 	t.ok(!/null|true|\{|\[/.test(raw.replace(/^binder.*\n/, '')), 'only text entries are written: ' + raw);
 }));
@@ -917,7 +919,7 @@ test('cold start: in a vault of 3,000 notes a reload finds both binders, shows t
 	for (const n of notes) t.eq(await read(p, n), before[n], `${n} is byte-identical after a flush`);
 }));
 
-test('cold start: a note renamed on disk while Obsidian was closed (no event) keeps its list entry out of the way, and the next write drops the dead entry', withTidy(async (p, h, t) => {
+test('cold start: a note renamed on disk while Obsidian was closed (no event) keeps its list entry out of the way, and the next write keeps the dead entry out of sight (it can’t tell it from a note yet to come)', withTidy(async (p, h, t) => {
 	// the vault changes behind Obsidian's back, then Obsidian "starts" again (the plugin is turned off and the files changed)
 	await p.ev(`app.plugins.disablePlugin('binders').then(() => 1)`);
 	await p.sleep(300);
@@ -928,7 +930,7 @@ test('cold start: a note renamed on disk while Obsidian was closed (no event) ke
 	t.eq(j(await kids(p, 'The Lighthouse/Part One')), j(['The keeper.md', 'Storm warning.md', 'Landfall.md']), 'the renamed note shows after the listed ones');
 	t.eq(j(await kids(p, 'The Lighthouse')), j(['Prologue.md', 'Part One', 'Part Two', 'New one.md']), 'the deleted one is gone, the new one after the rest');
 	await p.ev(`${B}.moveDown(${file('The Lighthouse/Prologue.md')}).then(() => 1)`);
-	await clean(p, t, 'after the first write', {});
+	await clean(p, t, 'after the first write', { waits: ['Part One/Arrival', 'Epilogue'] });
 }));
 
 // ---- names that collide or don't survive a round trip ----

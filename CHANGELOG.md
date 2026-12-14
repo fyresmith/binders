@@ -8,6 +8,8 @@ All notable changes to Binders. Versions follow [semantic versioning](https://se
 
 - Replace all in focus mode no longer does nothing when the words searched for or put in have a character a file's name can't have (such as ? / : or a quotation mark), or are a long passage.
 - On a phone or a tablet, focus mode takes an open sidebar out of the way, and gives the page its room; one pinned on a tablet is back when you leave.
+- Moving something while a sync is still bringing new notes no longer loses the places those notes were given on the other device: they keep them until they arrive, or for a week.
+- A new order made while another program has the binder's note open (OneDrive, a backup or a virus scan on Windows) is no longer lost: Binders keeps trying until it is saved, and says so if that takes more than a few seconds. A Longform project's order too.
 
 ## 0.55.0 (2026-12-05)
 

@@ -350,9 +350,10 @@ These are the rules the code is held to. A change that breaks one needs a new te
    the file an export makes (and never a note it read), and
    note text only through an editor you are typing in, or a snapshot-guarded replace (a bringing back, or a Replace all).
 2. **Apply, don't overwrite.** Changes to a list are kept as operations and applied inside `processFrontMatter` to what
-   the note says then, so an outside edit made in the meantime is not lost. A write drops entries that no longer name
-   anything, but if that would drop all of them, or more than half, with no rename or delete to account for it, they
-   are kept after the rest.
+   the note says then, so an outside edit made in the meantime is not lost. A write drops entries whose item is gone.
+   One never seen on this device keeps its place for a week (a sync may bring the list first: `keepPlaces`), and if
+   more than half are missing, with no rename or delete to account for it, they are kept. A write that fails puts its
+   operations back and is tried again (`failed`).
 3. **A newer format is never touched.** `checkFormat` runs before every write; the binder is read-only (`problem`) and
    every change reports why.
 4. **Text exists twice before it exists once.** Split, merge and snapshot "Rewrite" and "Bring back" put the text

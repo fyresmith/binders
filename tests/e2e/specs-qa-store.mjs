@@ -271,10 +271,10 @@ test('the binder note moved into a subfolder and back keeps the binder’s order
 	await flush(p);
 	t.eq(await writes(p), 0, 'no write');
 	t.eq(await read(p, MOVED), before[NOTE], 'the moved note is byte-identical');
-	// a move there is written, and the old entries are kept after it
+	// a move there is written, and the old entries are kept, in their order
 	await p.ev(`${B}.moveDown(${file('The Lighthouse/Part One/Landfall.md')}).then(() => 1)`);
 	await flush(p);
-	t.eq(j(await contents(p, MOVED)), j(['Storm warning', 'Landfall', 'The keeper', ...LIST]), 'the move, then the old list');
+	t.eq(j(await contents(p, MOVED)), j([...LIST, 'Storm warning', 'Landfall', 'The keeper']), 'the old list, and the move');
 	t.eq(split(await read(p, MOVED)).body, split(before[NOTE]).body, 'its text untouched');
 	await rename(p, MOVED, NOTE);
 	await until(p, `${B}.isBinderFolder(${file('The Lighthouse')})`);
@@ -284,14 +284,15 @@ test('the binder note moved into a subfolder and back keeps the binder’s order
 	// the next write drops the entries Part One wrote for itself, and keeps the binder’s own
 	await p.ev(`${B}.moveDown(${file('The Lighthouse/Prologue.md')}).then(() => 1)`);
 	await flush(p);
-	t.eq(j(await contents(p)), j(['Part One/', 'Part One/The keeper', 'Part One/Storm warning', 'Part One/Landfall', 'Prologue', 'Part Two/', 'Part Two/The wreck', 'Part Two/Lights out', 'Epilogue']), 'the list');
+	// (the names of Part One's own, listed at the top while the note was there, are nobody's here: they wait, after the rest)
+	t.eq(j((await contents(p)).filter((x) => !['Part One/Arrival', 'Storm warning', 'Landfall', 'The keeper'].includes(x))), j(['Part One/', 'Part One/The keeper', 'Part One/Storm warning', 'Part One/Landfall', 'Prologue', 'Part Two/', 'Part Two/The wreck', 'Part Two/Lights out', 'Epilogue']), 'the list');
 	t.eq(split(await read(p, NOTE)).body, split(before[NOTE]).body, 'the binder note’s text is untouched');
 	await rename(p, 'The Lighthouse/Part One/Landfall.md', 'The Lighthouse/Part One/Arrival.md');
 }));
 
 test('a list that would lose most of its entries is kept as it is', withTidy(async (p, h, t) => {
 	// most entries name something that isn’t there (the list is for another folder); a change is still written, and
-	// those entries stay, after it
+	// those entries stay, in their places
 	const text = (await read(p, NOTE)).replace(/contents:\n(  - .*\n)+/, 'contents:\n  - Gone/\n  - Gone/a\n  - Gone/b\n  - Prologue\n');
 	await writeRaw(p, NOTE, text);
 	await until(p, `(app.metadataCache.getFileCache(${file(NOTE)})?.frontmatter?.contents || []).includes('Gone/')`);
@@ -300,13 +301,13 @@ test('a list that would lose most of its entries is kept as it is', withTidy(asy
 	await p.ev(`${B}.moveDown(${file('The Lighthouse/Prologue.md')}).then(() => 1)`);
 	await flush(p);
 	const c = await contents(p);
-	t.eq(j(c.slice(-3)), j(['Gone/', 'Gone/a', 'Gone/b']), 'missing entries kept, last: ' + j(c));
+	t.eq(j(c.filter((x) => x.startsWith('Gone/'))), j(['Gone/', 'Gone/a', 'Gone/b']), 'missing entries kept, in order: ' + j(c));
 	// (Prologue was first, then what the list doesn't mention: folders, then notes, by name)
 	t.eq(j(c.filter((x) => !x.startsWith('Gone/') && !/\/./.test(x))), j(['Part One/', 'Prologue', 'Part Two/', 'Epilogue']), 'and the move written: ' + j(c));
-	// a few missing entries among many found are dropped, as ever
+	// a note deleted here is dropped; the ones never here are still waited for (specs-binder-writes.mjs: for a week)
 	await p.ev(`app.vault.delete(${file('The Lighthouse/Epilogue.md')}).then(() => 1)`);
 	await flush(p);
-	t.eq(j(await contents(p)), j(['Part One/', 'Part One/Landfall', 'Part One/Storm warning', 'Part One/The keeper', 'Prologue', 'Part Two/', 'Part Two/Lights out', 'Part Two/The wreck']), 'a deleted note is dropped, and so are the few missing entries');
+	t.eq(j((await contents(p)).filter((x) => !x.startsWith('Gone/'))), j(['Part One/', 'Part One/Landfall', 'Part One/Storm warning', 'Part One/The keeper', 'Prologue', 'Part Two/', 'Part Two/Lights out', 'Part Two/The wreck']), 'a deleted note is dropped');
 	await rename(p, 'The Lighthouse/Part One/Landfall.md', 'The Lighthouse/Part One/Arrival.md');
 }));
 
@@ -411,7 +412,7 @@ test('odd hand-edited lists are tolerated, and a write keeps every other propert
 	const after = await read(p, NOTE);
 	t.eq(split(after).body, body, 'body untouched');
 	t.ok(/title: The Lighthouse/.test(after) && /tags:/.test(after) && /plotlines:\n  - Mara/.test(after), 'other properties kept: ' + split(after).yaml);
-	t.eq(j(await contents(p)), j(['Epilogue', 'Prologue', 'Part One/Storm warning', 'Part One/The keeper']), 'the list, cleaned, missing entries dropped');
+	t.eq(j(await contents(p)), j(['Epilogue', 'Prologue', '42', 'Missing', 'Part One/Storm warning', 'Part One/The keeper', 'The Lighthouse/Part Two/']), 'the list, cleaned; names of notes that aren’t here (yet) stay');
 }));
 
 test('contents that isn’t a list: order by name, and no crash on a write', withTidy(async (p, h, t) => {

@@ -205,7 +205,7 @@ test('entries a writer might type (./Prologue, /Epilogue, a doubled slash, a bac
 	await settle(p);
 	const after = await read(p, 'Messy/Messy.md');
 	const c = await contents(p, 'Messy/Messy.md');
-	t.ok(!c.some((x) => /\.\.|^\/|\/\/|\\|^\s*$|Ghost|^Messy$|^Part One\/Part One$/.test(x)), 'the next write keeps only clean entries: ' + j(c));
+	t.ok(!c.some((x) => /\.\.|^\/|\/\/|\\|^\s*$|^Messy$|^Part One\/Part One$/.test(x)), 'the next write keeps only clean entries: ' + j(c));
 	t.eq(new Set(c).size, c.length, 'no entry twice: ' + j(c));
 	t.ok(/tags:\n  - x/.test(after), 'tags kept');
 	t.eq(split(after).body, "the note's own text\n", 'text kept');
@@ -213,14 +213,14 @@ test('entries a writer might type (./Prologue, /Epilogue, a doubled slash, a bac
 	t.ok(before !== after, 'a write happened');
 }));
 
-test('exactly half of the entries missing are dropped by a write, more than half are kept (a list of another folder)', withTidy(async (p, h, t) => {
+test('entries that name notes never seen here are kept by a write, in their order, be they half of the list or more', withTidy(async (p, h, t) => {
 	await put(p, { 'Half/Half.md': bnote(['A', 'B', 'X', 'Y']), 'Half/A.md': 'a\n', 'Half/B.md': 'b\n', 'Half/C.md': 'c\n', 'More/More.md': bnote(['A', 'X', 'Y', 'Z']), 'More/A.md': 'a\n', 'More/B.md': 'b\n', 'More/C.md': 'c\n' });
 	await settle(p);
 	await p.ev(`${B}.moveDown(${file('Half/A.md')}).then(() => 1)`);
 	await p.ev(`${B}.moveDown(${file('More/A.md')}).then(() => 1)`);
 	await settle(p);
 	const half = await contents(p, 'Half/Half.md'), more = await contents(p, 'More/More.md');
-	t.ok(!half.includes('X') && !half.includes('Y'), 'half missing: dropped ' + j(half));
+	t.eq(j(half.filter((x) => 'XY'.includes(x))), j(['X', 'Y']), 'half missing: kept ' + j(half));
 	t.ok(more.includes('X') && more.includes('Y') && more.includes('Z'), 'three of four missing: kept ' + j(more));
 	t.ok(more.includes('A') && more.includes('B') && more.includes('C'), 'and the real ones are there too: ' + j(more));
 }));

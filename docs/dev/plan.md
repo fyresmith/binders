@@ -73,7 +73,8 @@ See [file-format.md](file-format.md) for the full specification.
 - `plotlines`, `plotlineColors` and `plot`, which the plot grid used, are no longer read or written. Notes that have
   them keep them, as ordinary properties.
 - **Not in the list**: notes and folders the list doesn't mention show after the listed ones, by name. Listed items
-  that no longer exist are skipped, and dropped the next time Binders writes the list.
+  that no longer exist are skipped, and dropped the next time Binders writes the list (since 2026-12-14, not ones this
+  device has never seen: they keep their places for a week, as a sync may bring the list first).
 - **Nested binders** are not allowed in 1.0: a binder note inside a binder is treated as an ordinary note.
 - **Format versions**: the binder note carries its version. A binder from a newer version is refused and left
   untouched, never downgraded.

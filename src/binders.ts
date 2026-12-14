@@ -3,7 +3,7 @@ import { calendarFrom, readCalendarDef } from './time/calendar';
 import { Events, FileSystemAdapter, Notice, TFile, TFolder, normalizePath, parseYaml, stringifyYaml, type App, type EventRef, type TAbstractFile } from 'obsidian';
 import type { ExplorerSource } from './explorer';
 import type BindersPlugin from './main';
-import { applyOps, checkFormat, diskList, FORMAT_VERSION, isBinderNote, isFolderNote, nameOf, orderChildren, parentOf, readIndex, relPath, removeFrom, settleNames, stepIndex, UnsupportedBinder, type ListOp } from './model';
+import { applyOps, checkFormat, diskList, FORMAT_VERSION, isBinderNote, isFolderNote, keepPlaces, nameOf, orderChildren, parentOf, readIndex, relPath, removeFrom, settleNames, stepIndex, UnsupportedBinder, type ListOp } from './model';
 import { removeEmptyFolder } from './folder-remove';
 import { fill as fillTemplate, templateFor, templaterWillWrite } from './templates';
 import { editProperties, readProperties } from './properties';
@@ -170,6 +170,12 @@ export interface Conversion {
 
 /** How long changes to a list wait for more before they're written, in ms. */
 const DEBOUNCE = 300;
+/** How long to wait before a write that failed is tried again, in ms: the last of these from then on. */
+const RETRY = [500, 1000, 2000, 4000, 8000, 15000, 30000];
+/** The failure in a row a writer is told of (some seven seconds on): a sync or a virus scan holds a note for less. */
+const TELL = 5;
+/** How long a listed note that this device has never seen keeps its place, in ms, from the first write that missed it. */
+const AWAIT = 7 * 24 * 3600 * 1000, AWAITED = 'binders-awaited';
 /** How long changes waiting to be written are kept for a binder whose note stopped being a binder note, in ms: its
     properties can be unreadable for a moment (a sync client writing in two steps, the writer typing in them). */
 const MEND = 30000;
@@ -207,6 +213,12 @@ class State implements Binder {
 	/** Changes not yet written. */
 	ops: ListOp[] = [];
 	timer = 0;
+	/** Writes that have failed in a row, and whether the writer was told (see `failed`). */
+	fails = 0;
+	told: Notice | null = null;
+	/** Every item that has been in the binder since it was found: a listed one that is missing and isn't here has yet to
+	    arrive, as far as this device can tell. */
+	seen = new Set<string>();
 	/** Cached: the list with `ops` applied, and the items per folder. Cleared on any change. */
 	contents: string[] | null = null;
 	items: Map<string, Item[]> | null = null;
@@ -323,7 +335,7 @@ export class BinderStore extends Events implements ExplorerSource {
 		// off between the two, which would leave the binder note empty. There the wait is short and quitting is asked
 		// for, so nothing is started as the page leaves (see `cutOff` in view/editable-embed.ts).
 		plugin.registerEvent(this.app.workspace.on('quit', (tasks) => { if (this.waiting()) tasks.addPromise(this.flush()); }));
-		const now = () => { if (this.waiting()) void this.flush(); };
+		const now = () => { if (this.waiting()) void this.flush().catch(() => { /* tried again: see `failed` */ }); };
 		// (the page itself going, on a computer: a real `pagehide`, and the page hidden that follows it)
 		let leaving = false;
 		plugin.registerDomEvent(document, 'visibilitychange', () => { if (document.hidden && !leaving) now(); });
@@ -331,7 +343,7 @@ export class BinderStore extends Events implements ExplorerSource {
 			if (e.isTrusted && this.app.vault.adapter instanceof FileSystemAdapter) { leaving = true; window.setTimeout(() => { leaving = false; }, 0); return; }
 			now();
 		});
-		plugin.register(() => { void this.flush(); window.clearTimeout(this.emitTimer); window.clearTimeout(this.followTimer); window.clearTimeout(this.snapshotsTimer); });
+		plugin.register(() => { void this.flush().catch(() => { /* nothing more can be done as it goes */ }).then(() => { for (const s of this.states.values()) window.clearTimeout(s.timer); }); window.clearTimeout(this.emitTimer); window.clearTimeout(this.followTimer); window.clearTimeout(this.snapshotsTimer); });
 	}
 
 	// ---- the public API (see the top of the file) ----
@@ -1174,7 +1186,7 @@ export class BinderStore extends Events implements ExplorerSource {
 			if (mine === to || !mine.startsWith(to)) continue;
 			c.at = now;
 			if (!c.queued) { c.queued = true; this.queue(s, { op: 'copy', from: c.from, to }); }
-			else if (s.ops.length) { window.clearTimeout(s.timer); s.timer = window.setTimeout(() => { void this.write(s); }, DEBOUNCE); }
+			else if (s.ops.length) { window.clearTimeout(s.timer); s.timer = window.setTimeout(() => this.tryWrite(s), DEBOUNCE); }
 			return;
 		}
 		if (f instanceof TFolder) {
@@ -1372,7 +1384,11 @@ export class BinderStore extends Events implements ExplorerSource {
 	/** Is any binder's list waiting to be written? */
 	private waiting(): boolean { return [...this.states.values()].some((s) => s.ops.length > 0 || s.lfOps.length > 0); }
 
-	async flush(): Promise<void> { await Promise.all([...this.states.values()].map((s) => this.write(s))); }
+	/** (each is given its turn, whatever became of another: the first failure is thrown once they all have) */
+	async flush(): Promise<void> {
+		const all = await Promise.allSettled([...this.states.values()].map((s) => this.write(s))), bad = all.find((r) => r.status === 'rejected');
+		if (bad) throw bad.reason;
+	}
 
 	conversion(binder: Binder, folders: boolean): Conversion {
 		const s = this.states.get(binder.note);
@@ -1501,7 +1517,7 @@ export class BinderStore extends Events implements ExplorerSource {
 				this.left.delete(note);
 				if (was && !made.problem && was.kind === made.kind && was.folder === made.path && Date.now() - was.at < MEND) {
 					made.ops = was.ops; made.lfOps = was.lfOps;
-					made.timer = window.setTimeout(() => { void this.write(made); }, DEBOUNCE);
+					made.timer = window.setTimeout(() => this.tryWrite(made), DEBOUNCE);
 				}
 				this.touch(made);
 			}
@@ -1716,7 +1732,7 @@ export class BinderStore extends Events implements ExplorerSource {
 	private queueScenes(s: State, op: SceneOp): void {
 		s.lfOps.push(op);
 		window.clearTimeout(s.timer);
-		s.timer = window.setTimeout(() => { void this.write(s); }, DEBOUNCE);
+		s.timer = window.setTimeout(() => this.tryWrite(s), DEBOUNCE);
 		this.touch(s);
 	}
 
@@ -1730,7 +1746,8 @@ export class BinderStore extends Events implements ExplorerSource {
 		const files = [...this.lfFiles(s).keys()];
 		const next = (list: Scene[]) => applySceneOps(list, ops, files, s.lf.ignored);
 		if (sameScenes(next(s.lf.scenes), s.lf.scenes)) { this.touch(s, false); return; }
-		const shown = this.contents(s);
+		const shown = this.contents(s), was = s.lf;
+		const wrote: { lf?: Project } = {};
 		try {
 			await this.app.fileManager.processFrontMatter(s.note, (fm: Record<string, unknown>) => {
 				const p = isBinderNote(fm) ? null : readProject(fm);
@@ -1738,13 +1755,54 @@ export class BinderStore extends Events implements ExplorerSource {
 				const list = next(p.scenes);
 				if (sameScenes(list, p.scenes)) throw new NotABinder(); // nothing to write
 				writeScenes(fm, list);
-				s.lf = { ...p, scenes: list }; // don't wait for the cache, so the order doesn't flicker back
+				s.lf = wrote.lf = { ...p, scenes: list }; // don't wait for the cache, so the order doesn't flicker back
 			});
 		} catch (e) {
-			if (!(e instanceof NotABinder) && !(await this.noteGone(s))) throw e;
+			if (!(e instanceof NotABinder) && !(await this.noteGone(s))) {
+				if (wrote.lf && s.lf === wrote.lf) s.lf = was;
+				s.lfOps = [...ops, ...s.lfOps];
+				this.failed(s, e);
+				throw e;
+			}
 		}
+		this.written(s);
 		this.touch(s, false);
 		if (JSON.stringify(this.contents(s)) !== JSON.stringify(shown)) this.emit(s.path);
+	}
+
+	private tryWrite(s: State): void { void this.write(s).catch(() => { /* tried again, and said: see `failed` */ }); }
+
+	/** A write that failed (a sync, a backup or a virus scan has the note open, which on Windows locks it; a full disk):
+	    its changes wait again, what shows stays as the writer left it, and it is tried again until it goes through. */
+	private failed(s: State, e: unknown): void {
+		console.error(`Binders: “${s.note.path}” couldn’t be written`, e);
+		window.clearTimeout(s.timer);
+		this.touch(s, false);
+		if (this.states.get(s.note) !== s) return;
+		s.timer = window.setTimeout(() => this.tryWrite(s), RETRY[Math.min(s.fails, RETRY.length - 1)]);
+		if (++s.fails < TELL || s.told) return;
+		s.told = new Notice(`The order of “${s.folder.name}” couldn’t be saved yet. Another program may be using its note, “${s.note.name}”. Binders keeps trying, and will say when it has: keep Obsidian open until then.`, 0);
+	}
+
+	private written(s: State): void {
+		if (s.told) { s.told.hide(); new Notice(`The order of “${s.folder.name}” is saved.`); }
+		s.fails = 0; s.told = null;
+	}
+
+	/** The listed entries of a binder that a write has missed and that were never here, and when each was first missed:
+	    by device, for another one may have them. One missed for longer than `AWAIT` is given up (a note deleted while
+	    Obsidian was closed). */
+	private awaitedSince(s: State): Record<string, number> {
+		const all = this.app.loadLocalStorage(AWAITED) as Record<string, Record<string, number>> | null;
+		return all?.[s.note.path] ?? {};
+	}
+	private keepAwaited(s: State, missing: string[], since: Record<string, number>): void {
+		const now = Date.now(), next = Object.fromEntries(missing.map((p) => [p, since[p] ?? now]));
+		if (JSON.stringify(next) === JSON.stringify(since)) return;
+		const had = this.app.loadLocalStorage(AWAITED) as Record<string, Record<string, number>> | null, all = { ...had };
+		for (const path of Object.keys(all)) if (!this.app.vault.getAbstractFileByPath(path)) delete all[path];
+		if (missing.length) all[s.note.path] = next; else delete all[s.note.path];
+		this.app.saveLocalStorage(AWAITED, Object.keys(all).length ? all : null);
 	}
 
 	/** After a write failed: is the note gone from the disk? Obsidian deletes a folder from the disk first and reports
@@ -1845,12 +1903,12 @@ export class BinderStore extends Events implements ExplorerSource {
 		if ((op.op === 'move' || op.op === 'order') && !op.known) { s.items = null; s.ordered = null; op.known = this.known(s); }
 		s.ops.push(op);
 		window.clearTimeout(s.timer);
-		s.timer = window.setTimeout(() => { void this.write(s); }, DEBOUNCE);
+		s.timer = window.setTimeout(() => this.tryWrite(s), DEBOUNCE);
 		this.touch(s);
 	}
 
-	/** Writes a binder's pending changes: applied to what the note says now, missing items dropped (see `next`). One write per batch,
-	    and none if nothing changed. */
+	/** Writes a binder's pending changes: applied to what the note says now, items that are gone dropped (see `next`).
+	    One write per batch, and none if nothing changed. One that fails is tried again (see `failed`), and throws. */
 	private async write(s: State): Promise<void> {
 		if (s.kind === 'longform') return this.writeScenes(s);
 		window.clearTimeout(s.timer);
@@ -1863,9 +1921,14 @@ export class BinderStore extends Events implements ExplorerSource {
 		const items = [...this.items(s).values()].flat();
 		const exists = new Set(items.map((i) => i.rel));
 		const known = this.known(s);
-		// A write drops entries not found in the folder. Safety net: if that's every entry, or more than half, and no rename
-		// or delete accounts for them, the list doesn't describe this folder (say, its binder note was moved here by
-		// mistake): they're kept, after the rest, so moving the note back finds its order intact.
+		// A write drops entries not found in the folder, but not one that was never here: a sync can bring this list
+		// before the notes it names, and dropping them would lose the order another device gave them, there too. Those
+		// keep their places until they come, or for a week (`AWAIT`).
+		const since = this.awaitedSince(s), late = Date.now() - AWAIT;
+		const awaited = (p: string) => !exists.has(p) && !s.seen.has(p) && !(since[p] < late);
+		// Safety net for the rest: if what's missing is every entry, or more than half, and no rename or delete accounts for
+		// it, the list doesn't describe this folder (say, its binder note was moved here by mistake): they're kept, after
+		// the others, so moving the note back finds its order intact.
 		const under = (p: string, x: string) => p === x || (x.endsWith('/') && p.startsWith(x));
 		const accounted = (p: string) => ops.some((o) => (o.op === 'remove' && under(p, o.item)) || (o.op === 'rename' && under(p, o.from)));
 		// (a bare null or true that names nothing here is junk, dropped before the count: it is not "lost" like a note's name)
@@ -1873,23 +1936,33 @@ export class BinderStore extends Events implements ExplorerSource {
 			list = settleNames(list, (p) => exists.has(p)).filter((p) => exists.has(p) || !doubt.has(p));
 			const out = applyOps(list, ops, known).filter((p) => exists.has(p));
 			const lost = list.filter((p) => !exists.has(p) && !accounted(p));
-			return lost.length && lost.length * 2 > list.length ? [...out, ...lost.filter((p) => !out.includes(p))] : out;
+			const kept = keepPlaces(list, out, ops, awaited);
+			return lost.length && lost.length * 2 > list.length ? [...kept, ...lost.filter((p) => !awaited(p) && !kept.includes(p))] : kept;
 		};
 		const same = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 		if (same(next(s.base, s.doubt), s.base)) { this.touch(s, false); return; }
-		const shown = this.contents(s);
+		const shown = this.contents(s), was = { base: s.base, doubt: s.doubt };
+		const wrote: { list?: string[] } = {};
 		try {
 			await this.app.fileManager.processFrontMatter(s.note, (fm: Record<string, unknown>) => {
 				if (!isBinderNote(fm)) throw new NotABinder();
 				checkFormat(fm); // refuses a newer format before anything is written
 				const idx = readIndex(fm, s.note.basename), list = next(idx.contents, idx.doubtful);
 				fm.contents = diskList(list);
-				s.base = list; s.doubt = new Set(); // written as text now, so no longer doubtful
+				s.base = wrote.list = list; s.doubt = new Set(); // written as text now, so no longer doubtful
 			});
 		} catch (e) {
 			if (e instanceof UnsupportedBinder) this.read(s);
-			else if (!(e instanceof NotABinder) && !(await this.noteGone(s))) throw e;
+			else if (!(e instanceof NotABinder) && !(await this.noteGone(s))) {
+				// (the list was taken as written before the disk had it: it isn't)
+				if (wrote.list && s.base === wrote.list) { s.base = was.base; s.doubt = was.doubt; }
+				s.ops = [...ops, ...s.ops];
+				this.failed(s, e);
+				throw e;
+			}
 		}
+		if (wrote.list) this.keepAwaited(s, wrote.list.filter((p) => !exists.has(p)), since);
+		this.written(s);
 		// what shows was already the list with its pending changes; only an edit made meanwhile would change it
 		this.touch(s, false);
 		if (s.problem || !same(this.contents(s), shown)) this.emit(s.path);
@@ -1945,7 +2018,7 @@ export class BinderStore extends Events implements ExplorerSource {
 				if (c === revision) continue; // nor is its revision note (revision/store.ts)
 				const r = this.relOf(s.folder.path, c.path, c instanceof TFolder);
 				if (!r || (c instanceof TFile && isFolderNote(r))) continue;
-				list.push({ rel: r, file: c });
+				list.push({ rel: r, file: c }); s.seen.add(r);
 				if (c instanceof TFolder) walk(c, r);
 			}
 			map.set(rel, list);

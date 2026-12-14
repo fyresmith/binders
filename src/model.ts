@@ -13,7 +13,8 @@
        - Epilogue
 
    Anything in the folder that the list doesn't mention still shows, after the listed items of its folder, in name order.
-   Anything the list mentions that no longer exists is ignored, and dropped the next time the list is written. */
+   Anything the list mentions that isn't there is ignored. A write drops it if it was there before, and keeps its place
+   for a while if it never was: a sync can bring the list ahead of the notes it names (see `keepPlaces`). */
 
 /** The newest binder format this version reads and writes. */
 export const FORMAT_VERSION = 1;
@@ -353,6 +354,38 @@ export function applyOps(contents: string[], ops: ListOp[], known: string[]): st
 	}
 	// (each entry once, whatever a run of changes did: the first place it was given)
 	return [...new Set(list)];
+}
+
+/** Puts the entries of `before` that `awaited` names (notes a sync has yet to bring) back into `after`, the same list
+    with `ops` applied and only what exists in it: each beside the neighbour it had in its folder, one that `ops`
+    didn't move if there is one. They follow a rename of a folder they are in, and go with one that is removed. */
+export function keepPlaces(before: string[], after: string[], ops: ListOp[], awaited: (p: string) => boolean): string[] {
+	if (!before.some(awaited)) return after;
+	const moved = new Set<string>(), under = (p: string, x: string) => p === x || (x.endsWith('/') && p.startsWith(x));
+	const now = (p: string): string | null => {
+		let q = p;
+		for (const o of ops) {
+			if (o.op === 'remove' && under(q, o.item)) return null;
+			const [from, to] = o.op === 'rename' ? [o.from, o.to] : o.op === 'move' ? [o.item, o.folder + nameOf(o.item) + (o.item.endsWith('/') ? '/' : '')] : ['', ''];
+			if (!from) continue;
+			if (q === from && (o.op === 'move' || parentOf(from) !== parentOf(to))) moved.add(p);
+			if (under(q, from)) q = to + q.slice(from.length);
+		}
+		return q;
+	};
+	const rows = before.flatMap((p) => { const at = now(p); return at == null ? [] : [{ at, moved: moved.has(p), awaited: awaited(p) }]; });
+	const kids = new Map<string, typeof rows>();
+	for (const r of rows) { const f = parentOf(r.at), k = kids.get(f); if (k) k.push(r); else kids.set(f, [r]); }
+	let out = after;
+	const have = new Set(after);
+	for (const row of rows) {
+		if (!row.awaited || have.has(row.at)) continue;
+		const sibs = kids.get(parentOf(row.at)) ?? [], i = sibs.indexOf(row);
+		const prev = sibs.slice(0, i).reverse().find((s) => !s.moved && have.has(s.at)), next = sibs.slice(i + 1).find((s) => !s.moved && have.has(s.at));
+		out = restoreIn(out, row.at, prev?.at ?? null, next?.at ?? null);
+		have.add(row.at);
+	}
+	return out;
 }
 
 /** Where an item sits among its folder's children, and where one step up or down would put it (null: it can't move). */
