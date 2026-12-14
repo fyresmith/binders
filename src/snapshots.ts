@@ -6,7 +6,7 @@ import { frontFor, lf, parts } from './scene-text';
 import { saveOpen } from './scenes';
 import { BINDER_SNAPSHOT_EXT } from './binder-snapshot-text';
 import { isRecordFile } from './progress/format';
-import { SNAPSHOTS, SNAPSHOT_EXT, readSnapshot, readSnapshotName, snapshotFile, snapshotName } from './snapshot-text';
+import { SNAPSHOTS, SNAPSHOT_EXT, readSnapshot, safeSnapshotName, readSnapshotName, snapshotFile, snapshotName } from './snapshot-text';
 import { liveEditors, saveTab } from './view/editable-embed';
 
 /* Snapshots of a scene. A snapshot is the note's text as it was, kept as a plain-text file of its own in the binder's
@@ -101,6 +101,7 @@ function writable(plugin: BindersPlugin, scene: TFile): Binder {
     text. Throws if it couldn't be taken: then nothing was changed. */
 export async function takeSnapshot(plugin: BindersPlugin, scene: TFile, title = '', always = false): Promise<{ snapshot: Snapshot; made: boolean } | null> {
 	const { app } = plugin, b = writable(plugin, scene), dir = snapshotsPath(b, scene.path);
+	title = safeSnapshotName(title); // (one Binders gives may quote what the writer searched for)
 	await saveOpen(app, [scene]);
 	const body = parts(await app.vault.read(scene)).body;
 	if (!body.trim()) return null;

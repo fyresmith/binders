@@ -2,6 +2,12 @@
 
 All notable changes to Binders. Versions follow [semantic versioning](https://semver.org): see AGENTS.md for when a number changes. Commits add entries under Unreleased (`npm run ship`); `npm run release` turns them into a version.
 
+## Unreleased
+
+### Fixed
+
+- Replace all in focus mode no longer does nothing when the words searched for or put in have a character a file's name can't have (such as ? / : or a quotation mark), or are a long passage.
+
 ## 0.55.0 (2026-12-05)
 
 ### Added

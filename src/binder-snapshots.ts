@@ -8,7 +8,7 @@ import { isRecordFile } from './progress/format';
 import { BINDER_SNAPSHOT_EXT, BINDER_SNAPSHOT_FORMAT, NewerSnapshot, changes, fingerprint, inFolder, mayPlace, parseFolderSnapshot, planBack, readHead, sameButLinks, shape, writeFolderSnapshot, type BackOptions, type Entry, type Head, type Place, type Plan, type Scope, type Since } from './binder-snapshot-text';
 import { isLongformIndex } from './longform';
 import { checkFormat, isBinderNote } from './model';
-import { SNAPSHOTS, readSnapshotName, snapshotName } from './snapshot-text';
+import { SNAPSHOTS, readSnapshotName, safeSnapshotName, snapshotName } from './snapshot-text';
 import { editorOf, isScene, replaceText } from './snapshots';
 import { updatesLinks } from './view/internals';
 import { wordsIn } from './view/words';
@@ -190,7 +190,7 @@ export async function takeFolderSnapshot(plugin: BindersPlugin, folder: TFolder,
 		}
 	}
 	// (one Binders takes itself is named for why it was taken)
-	if (why && !title) title = why.replace(/[*"\\/<>:|?]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+	if (why && !title) title = safeSnapshotName(why);
 	await ensureFolder(app, dir);
 	const at = (n: string) => `${dir}/${n}.${BINDER_SNAPSHOT_EXT}`;
 	const when = new Date(), name = snapshotName(when, title, (n) => !!app.vault.getAbstractFileByPath(at(n)) || !!app.vault.getAbstractFileByPath(at(n + AUTO))) + (why ? AUTO : '');

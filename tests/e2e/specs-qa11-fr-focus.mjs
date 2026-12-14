@@ -361,6 +361,28 @@ test('Replace one in focus takes no snapshot (the editor’s Undo takes it back)
 	t.eq((await snapsOf(p, '2 Two')).length, 1, 'and took one snapshot of the note');
 });
 
+test('Replace all in focus works for words a file’s name can’t have in it (and/or, “Why?”), and for a long passage', async (p, h, t) => {
+	const long = 'The light went round and the sea came up. '.repeat(8).trim();
+	await binder(p, 'Walk5', { '1 One': 'Opening.\n', '2 Two': `Yes and/or no. Why? ${long}\n`, '3 Three': 'End.\n' });
+	await focusOn(p, 'Walk5/2 Two.md');
+	let want = `Yes and/or no. Why? ${long}\n`, n = 0;
+	for (const [q, by] of [['and/or', 'or'], ['Why?', 'Why!'], [long, 'Dark.']]) {
+		await caretTo(p, 0);
+		await replaceWith(p, q, by);
+		await p.ev(`(() => { window.__all = ${NV}.bindersFind().replaceAll(); return 1; })()`);
+		await until(p, `!!document.querySelector('.modal.binders-find-review')`, 5000);
+		await p.ev(`document.querySelector('.modal.binders-find-review button.mod-cta').click()`);
+		await p.ev(`window.__all.then(() => 1)`);
+		await p.sleep(600);
+		await save(p);
+		want = want.replace(q, by);
+		t.eq(disk(p, 'Walk5/2 Two.md'), want, `“${q.slice(0, 20)}” is replaced`);
+		t.eq((await snapsOf(p, '2 Two')).length, ++n, 'with a snapshot of the note first');
+		await p.ev(`(() => { ${NV}.bindersFind().close(); return 1; })()`);
+		await p.sleep(1100); // (a snapshot is named to the second)
+	}
+});
+
 test('Replace all in focus: the review counts only the note’s own places (not the scenes before and after), names the note, and changes nothing else', async (p, h, t) => {
 	await binder(p, 'Walk5', WALK);
 	const before = vault(p);

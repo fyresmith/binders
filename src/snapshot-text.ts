@@ -46,6 +46,14 @@ export function stamp(when: Date): string {
 export const badSnapshotName = (name: string): string | null =>
 	/[*"\\/<>:|?]/.test(name) ? 'A name can’t contain any of * " \\ / < > : | ?' : name.length > 120 || new TextEncoder().encode(name).length > 220 ? 'That name is too long.' : null; // (a file name is 255 bytes, not characters: less the date, ".snapshot" and a count)
 
+/** What Binders itself calls a snapshot ("Before replacing “and/or” with “or”"), made into a name a file can have: the
+    characters it can't have are spaces, and it is cut to the length a typed name may be (see `badSnapshotName`). */
+export function safeSnapshotName(title: string): string {
+	let out = title.replace(/[*"\\/<>:|?\p{Cc}]/gu, ' ').replace(/\s+/g, ' ').trim();
+	while (badSnapshotName(out)) out = [...out].slice(0, -1).join('').trimEnd();
+	return out;
+}
+
 /** A snapshot's file as text: what it's of and when it was taken, as properties, then the note's text exactly as it
     was. The properties are always written, so a text that itself begins with a line of dashes reads back whole. */
 export function snapshotFile(of: string, when: Date, body: string): string {
