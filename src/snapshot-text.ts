@@ -49,6 +49,7 @@ export const badSnapshotName = (name: string): string | null =>
 /** What Binders itself calls a snapshot ("Before replacing “and/or” with “or”"), made into a name a file can have: the
     characters it can't have are spaces, and it is cut to the length a typed name may be (see `badSnapshotName`). */
 export function safeSnapshotName(title: string): string {
+	if (!badSnapshotName(title)) return title; // (a name the writer typed is checked as it is typed, and kept as it is)
 	let out = title.replace(/[*"\\/<>:|?\p{Cc}]/gu, ' ').replace(/\s+/g, ' ').trim();
 	while (badSnapshotName(out)) out = [...out].slice(0, -1).join('').trimEnd();
 	return out;

@@ -203,6 +203,7 @@ const show = (rows: Row[]) => rows.map((r) => (r.kind === 'same' ? '=' : r.kind 
 // a name Binders gives a snapshot, quoting what was searched for, is one a file can have
 {
 	eq(safeSnapshotName('Before replacing “and/or?” with “a:b”'), 'Before replacing “and or ” with “a b”', 'what a file’s name can’t have is a space');
+	eq(safeSnapshotName('two  spaces'), 'two  spaces', 'a name that can be a file’s is left as it is');
 	for (const t of ['x'.repeat(400), 'é—'.repeat(200), '😀'.repeat(90)]) ok(safeSnapshotName(t).length > 0 && badSnapshotName(safeSnapshotName(t)) === null, 'cut to what a file’s name can hold');
 }
 
