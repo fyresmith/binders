@@ -208,7 +208,7 @@ export async function launch({ vault = VAULT, theme = 'light', width = 1440, hei
 	// which Obsidian this is, from what it tells the page: OBSIDIAN_ASAR can point at any build, and a run should say which
 	const ua = await ev('navigator.userAgent');
 	const running = { obsidian: /obsidian\/([\d.]+)/i.exec(ua)?.[1] ?? '?', electron: /Electron\/([\d.]+)/.exec(ua)?.[1] ?? '?' };
-	await ev(`(async () => { app.plugins.setEnable(true); await app.plugins.loadManifests(); await app.plugins.enablePluginAndSave('binders'); app.changeTheme(${JSON.stringify(theme === 'dark' ? 'obsidian' : 'moonstone')}); })().then(() => 1)`);
+	await ev(`(async () => { await app.plugins.setEnable(true); await app.plugins.loadManifests(); if (!app.plugins.plugins.binders) await app.plugins.enablePluginAndSave('binders'); app.changeTheme(${JSON.stringify(theme === 'dark' ? 'obsidian' : 'moonstone')}); })().then(() => 1)`);
 	// a fresh vault with plugins asks whether to trust its author: say yes, then close anything left open
 	for (let i = 0; i < 20; i++) {
 		const done = await ev(`(() => { const b = [...document.querySelectorAll('.modal button')].find(b => /trust/i.test(b.textContent)); if (b) { b.click(); return true; } return false; })()`).catch(() => false);
