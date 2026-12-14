@@ -7,6 +7,7 @@ All notable changes to Binders. Versions follow [semantic versioning](https://se
 ### Fixed
 
 - Replace all in focus mode no longer does nothing when the words searched for or put in have a character a file's name can't have (such as ? / : or a quotation mark), or are a long passage.
+- On a phone or a tablet, focus mode takes an open sidebar out of the way, and gives the page its room; one pinned on a tablet is back when you leave.
 
 ## 0.55.0 (2026-12-05)
 

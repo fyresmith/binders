@@ -1395,3 +1395,30 @@ test('a tablet: focus for a note and for the manuscript, by the manuscript’s o
 		t.ok(await p.ev(`document.querySelector('.workspace-leaf.mod-active .binders-toolbar').getBoundingClientRect().height > 0`), 'and back');
 	});
 });
+
+test('a phone and a tablet: an open sidebar is out of the way in focus and the page has its room; one pinned on a tablet is back afterwards', async (p, h, t) => {
+	await novel(p);
+	const side = (p) => p.ev(`(() => { const w = (s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r ? { x: Math.round(r.x), w: Math.round(r.width) } : null; }; return { drawer: w('.workspace-drawer.mod-left')?.w ?? 0, page: w('.mod-root'), win: innerWidth }; })()`);
+	const open = async (p) => { await p.ev(`(() => { app.workspace.leftSplit.expand(); return 1; })()`); await p.sleep(700); };
+	for (const size of [[390, 844], [1180, 820]]) await onDevice(p, size, async () => {
+		const tablet = size[0] > 1000;
+		await openNote(p, N(2));
+		await open(p);
+		if (tablet) { await p.ev(`(() => { if (!app.workspace.leftSplit.isPinned) app.workspace.leftSplit.togglePinned(); return 1; })()`); await p.sleep(500); }
+		const before = await side(p);
+		t.ok(before.drawer > 200, `the sidebar is open: ${j(before)}`);
+		await enter(p, h);
+		const on = await side(p);
+		t.ok(on.drawer === 0 && on.page.x === 0 && on.page.w === on.win, `in focus it is gone, and the page is the window: ${j(on)}`);
+		await leave(p, h);
+		if (!tablet) return;
+		t.eq(j(await side(p)), j(before), 'the pinned one is back as it was');
+		await p.ev(`(() => { app.workspace.leftSplit.togglePinned(); return 1; })()`);
+		// one lying over a tablet's page, not pinned
+		await open(p);
+		t.ok((await side(p)).drawer > 200, 'open over the page');
+		await enter(p, h);
+		t.eq((await side(p)).drawer, 0, 'gone in focus');
+		await leave(p, h);
+	});
+});

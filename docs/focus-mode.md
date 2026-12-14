@@ -23,7 +23,8 @@ left exactly as Obsidian has it.
 - run **Toggle focus mode** again.
 
 Nothing of Obsidian's is closed or rearranged to do this. The sidebars, tabs, other panes and the status bar are out
-of sight while you write, and exactly where they were when you leave.
+of sight while you write, and exactly where they were when you leave. (On a phone or a tablet, a sidebar lying open over
+the page is closed; one pinned beside it on a tablet comes back.)
 
 Dialogs, menus and the command palette open over the page as usual, and take Esc first. With Vim key bindings on,
 Esc is Vim's: use the button or the command.

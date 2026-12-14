@@ -3639,6 +3639,7 @@ body:not(.is-phone) .binders-snapshots:is(.mod-sidebar-layout, .is-plain) > .mod
 body.binders-focus .workspace-ribbon,
 body.binders-focus .workspace-split.mod-left-split,
 body.binders-focus .workspace-split.mod-right-split,
+body.binders-focus .workspace-drawer.is-pinned,
 body.binders-focus .status-bar,
 body.binders-focus .mobile-navbar,
 body.binders-focus .workspace-tab-header-container,
@@ -4065,12 +4066,12 @@ body.binders-focus.binders-focus-dark {
 
 /* The way in and out. First what's around the page fades where it stands (`binders-focus-pre`: there, unseen), and only
    then is it taken away; on the way out it's put back unseen, and fades in (`binders-focus-post` is the fade). */
-body.binders-focus-pre :is(.workspace-ribbon, .workspace-split.mod-left-split, .workspace-split.mod-right-split, .status-bar, .mobile-navbar, .workspace-tab-header-container, .workspace-tabs.mod-stacked .workspace-tab-header, .titlebar-button-container, .view-header, .binders-toolbar, .workspace-leaf-resize-handle) {
+body.binders-focus-pre :is(.workspace-ribbon, .workspace-split.mod-left-split, .workspace-split.mod-right-split, .workspace-drawer.is-pinned, .status-bar, .mobile-navbar, .workspace-tab-header-container, .workspace-tabs.mod-stacked .workspace-tab-header, .titlebar-button-container, .view-header, .binders-toolbar, .workspace-leaf-resize-handle) {
 	opacity: 0;
 	transition: opacity var(--anim-duration-fast) ease-in-out;
 }
 
-body.binders-focus-post :is(.workspace-ribbon, .workspace-split.mod-left-split, .workspace-split.mod-right-split, .status-bar, .mobile-navbar, .workspace-tab-header-container, .workspace-tabs.mod-stacked .workspace-tab-header, .titlebar-button-container, .view-header, .binders-toolbar, .workspace-leaf-resize-handle) {
+body.binders-focus-post :is(.workspace-ribbon, .workspace-split.mod-left-split, .workspace-split.mod-right-split, .workspace-drawer.is-pinned, .status-bar, .mobile-navbar, .workspace-tab-header-container, .workspace-tabs.mod-stacked .workspace-tab-header, .titlebar-button-container, .view-header, .binders-toolbar, .workspace-leaf-resize-handle) {
 	transition: opacity var(--anim-duration-fast) ease-in-out;
 }
 

@@ -25,7 +25,8 @@ import { shownName } from '../shown-name';
    or out, so nothing typed can be lost to it.
 
    Everything Obsidian draws around the page is hidden by a class on the window's <body> and one on the tab
-   (styles.css). Nothing of Obsidian's own state is changed (no sidebar is collapsed, no layout saved), and nothing
+   (styles.css). Nothing of Obsidian's own state is changed (no sidebar is collapsed, no layout saved), but for one
+   thing: a phone's or a tablet's sidebar lying open over the page is closed, as a touch beside it would. Nothing
    is kept that says focus is on: after a reload, a crash, or the plugin being turned off, Obsidian is as it was.
 
    What shows besides the text is each an option (settings, "Focus mode"), all off to begin with but typewriter
@@ -345,6 +346,9 @@ export class Focus {
 		const on: Active = { leaf, doc, leafEl, comp, top, note: null, corner: null, live, cm: null, slot: new Compartment(), near: [], nearKey: '', nearComp: null, pauseTimer: 0, pointer: { x: -1, y: -1, at: 0 }, full: false, reached: false, dark: null, entering: true, path: [], watch: null };
 		this.on = on;
 		this.screen(on, this.opt.focusFullscreen);
+		// A sidebar over the page on a phone or a tablet is open for a moment, and pushes a phone's page aside: hidden,
+		// it would leave a gap, so it is closed. One pinned beside the page is hidden with the rest (styles.css).
+		if (Platform.isMobile) for (const side of [app.workspace.leftSplit, app.workspace.rightSplit]) if (!side.collapsed && !(side as { isPinned?: boolean }).isPinned) side.collapse();
 		// (Esc takes the window out of fullscreen before any key reaches the page: that Esc leaves focus mode too)
 		comp.registerDomEvent(doc, 'fullscreenchange', () => { if (on.full && !doc.fullscreenElement) { on.full = false; if (this.on === on) this.leave(); } });
 		out.addEventListener('click', () => this.leave());
