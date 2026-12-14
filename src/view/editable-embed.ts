@@ -1,4 +1,4 @@
-import { FileSystemAdapter, type App, type Component, type Editor, type MarkdownView, type TFile } from 'obsidian';
+import { FileSystemAdapter, Notice, type App, type Component, type Editor, type MarkdownView, type TFile } from 'obsidian';
 import { historyField } from '@codemirror/commands';
 import { EditorState, StateEffect, Transaction, type Extension, type StateEffectType, type TransactionSpec } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
@@ -281,9 +281,44 @@ export async function mountEditor(app: App, container: HTMLElement, file: TFile,
 			const earlier = writing;
 			writing = (async (): Promise<void> => { await earlier.catch(() => { /* whoever waited on it was told */ }); await p; })();
 			writing.catch(() => { /* Obsidian says so, and whoever waits on a flush is told */ });
+			p.catch(() => { if (!there()) return; this.dirty = true; mend(text); });
 		}
 		else { opts.onChange?.(text); show(text); }
 		return p;
+	};
+	// A save that failed (another program has the note open, which on Windows locks it; a full disk) is Obsidian's last
+	// try: it says so, keeps the text in File recovery, and takes the editor for saved. Here the words stay unsaved
+	// (`dirty`) and are tried again until they are on the disk, the editor gone or not. Only over the text this editor
+	// last knew there: a note that says something else by then is the open editor's to merge, as ever.
+	const there = () => app.vault.getAbstractFileByPath(file.path) === file;
+	let mending = false, unsaved = '';
+	const mend = (text: string): void => {
+		unsaved = text;
+		if (mending) return;
+		mending = true;
+		const base = embed.lastSavedData;
+		const again = async (n: number): Promise<void> => {
+			await new Promise((r) => window.setTimeout(r, [1000, 2000, 4000, 8000, 15000][n] ?? 30000));
+			const stop = !there() || (!gone && !embed.dirty) || (!gone && embed.lastSavedData !== base);
+			if (stop) { mending = false; return; }
+			const next = gone ? unsaved : typed();
+			let other = false;
+			try {
+				await app.vault.process(file, (cur) => { other = base === null || lf(cur) !== lf(base); return other ? cur : next; });
+			} catch { return again(n + 1); }
+			mending = false;
+			if (other) {
+				if (!gone) void embed.save(typed());
+				else if (lf(await app.vault.read(file)) !== lf(unsaved)) new Notice(`“${file.basename}” was changed elsewhere before your last words could be saved. They are in Obsidian’s File recovery.`, 0);
+				return;
+			}
+			if (!gone) {
+				embed.lastSavedData = next;
+				if (typed() === next) embed.dirty = false; else void embed.save(typed());
+			}
+			new Notice(`“${file.basename}” is saved now.`);
+		};
+		void again(0).catch((e) => { mending = false; console.error('Binders: saving again failed', e); });
 	};
 	// The last few texts this editor has shown (typed here, or taken live from another editor of the note).
 	const shown: string[] = [];

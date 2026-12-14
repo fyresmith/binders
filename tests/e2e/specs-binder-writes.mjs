@@ -82,3 +82,45 @@ test('a Longform project’s order waits for its index note in the same way', as
 	t.eq(j(await kids()), j(want), 'as it showed');
 	p.errors.length = 0;
 });
+
+const M = `${VIEW}.current`;
+async function typeInManuscript(p, words) {
+	await openView(p, 'The Lighthouse');
+	await p.ev(`(() => { ${VIEW}.setMode('manuscript'); return 1; })()`);
+	await until(p, `${M}?.scenes?.some(s => s.file.path === ${j(PRO)} && s.live)`, 8000);
+	await p.ev(`(async () => { const m = ${M}; await m.focusScene(m.scenes.find(s => s.file.path === ${j(PRO)}), 'end'); return 1; })()`);
+	await p.sleep(500);
+	await p.type(words);
+}
+const comes = async (p, at, words, ms = 40000) => { for (let i = 0; i < ms / 200 && !readFileSync(at, 'utf8').includes(words); i++) await p.sleep(200); return readFileSync(at, 'utf8'); };
+
+test('words typed in the manuscript while their note can’t be written are saved when it can be, with nothing more typed', async (p, h, t) => {
+	const at = join(p.vaultDir, PRO), before = readFileSync(at, 'utf8');
+	chmodSync(at, 0o444);
+	await typeInManuscript(p, ' Typed while locked');
+	await p.sleep(4000);
+	t.eq(readFileSync(at, 'utf8'), before, 'not on the disk yet');
+	chmodSync(at, 0o644);
+	t.eq((await comes(p, at, 'Typed while locked')).split('Typed while locked').length - 1, 1, 'every word is in the note, once');
+	p.errors.length = 0;
+});
+
+test('and they are saved when the manuscript was closed meanwhile; a note changed elsewhere by then keeps that change', async (p, h, t) => {
+	const at = join(p.vaultDir, PRO);
+	for (const elsewhere of [false, true]) {
+		const words = elsewhere ? ' Second words.' : ' First words.';
+		await typeInManuscript(p, words);
+		chmodSync(at, 0o444);
+		await p.ev(`(() => { ${VIEW}.setMode('corkboard'); return 1; })()`);
+		await p.sleep(700);
+		t.ok(!readFileSync(at, 'utf8').includes(words), 'not on the disk as it closes');
+		chmodSync(at, 0o644);
+		if (elsewhere) {
+			const text = readFileSync(at, 'utf8') + '\nFrom another device.\n';
+			writeFileSync(at, text);
+			t.ok(await until(p, `[...document.querySelectorAll('.notice')].some(n => n.textContent.includes('File recovery'))`, 20000), 'the writer is told where the words are');
+			t.eq(readFileSync(at, 'utf8'), text, 'the other device’s text is not written over');
+		} else t.ok((await comes(p, at, words)).includes(words), 'the words are in the note');
+	}
+	p.errors.length = 0;
+});
