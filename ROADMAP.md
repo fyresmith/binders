@@ -166,6 +166,13 @@ Keep the decisions of 2026-10-10: one line of time, room for the cards, long emp
 numbers always on, down on phones and down or across on larger panes. Complete when dates, precision and within-date
 order survive dragging, undo, external edits and switching shapes; undated scenes remain reachable by touch and keyboard.
 
+### Revision passes (proposed 2026-12-08, accepted 2026-12-14; design first)
+
+- [ ] Start a revision pass, then see in the editor what each pass added and, if wanted, took out, in a color for each.
+      Nothing is written in a note: it is worked out from the pass's snapshots. Nathan Rosquist's prototype is
+      [#48](https://github.com/fyresmith/binders/pull/48); open are its speed on a long note, whether a pass's
+      snapshots are a kind of their own, and whether the corkboard and outliner show it.
+
 ### 8. Progress for drafting and revision
 
 - [x] **A record of the binder's writing.** One plain-text file for each device and year in the binder's
@@ -189,7 +196,7 @@ inspected by hand. No streak as a headline, no badges, no reminders.
 
 ### 9. More import formats
 
-- [ ] Add `.odt` and `.rtf` to the existing import preview and safe new-folder writer.
+- [x] Add `.odt` and `.rtf` to the existing import preview and safe new-folder writer.
 
 Word, Markdown, text and splitting existing notes are already built. Each added format keeps the original file,
 shows what cannot be carried, and is held to word-for-word tests of order, formatting and scene boundaries.
