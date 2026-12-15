@@ -38,6 +38,7 @@ import { installInspector, showSide } from './inspector/views';
 import { placeSide } from './inspector/place';
 import { Revision } from './revision/store';
 import { capture } from './revision/capture';
+import { PassOptionsModal, passes, startPass, toggleCuts, togglePasses } from './revision/passes';
 import { installRevision } from './inspector/revision-pane';
 import type { Follow } from './inspector/follow';
 import { startWithTab } from './paragraphs/command';
@@ -213,6 +214,7 @@ export default class BindersPlugin extends Plugin {
 		this.registerEditorExtension(splitUndo(this));
 		this.binders.splitHost = splitHistory(this);
 		this.registerEditorExtension(foundExtension);
+		this.registerEditorExtension(passes(this));
 		for (const [id, name, replace] of [['find', 'Find in binder', false], ['find-replace', 'Find and replace in binder', true]] as const) {
 			this.addCommand({ id, name, icon: replace ? 'replace' : 'search', checkCallback: (checking) => {
 				const view = this.app.workspace.getActiveViewOfType(BinderView);
@@ -344,7 +346,11 @@ export default class BindersPlugin extends Plugin {
 		// the whole binder, from its view or from any of its notes. ("take-snapshots" was "Take a snapshot of every note
 		// in the binder": the same wish, and a hotkey given to it still works.)
 		this.addCommand({ id: 'take-snapshots', name: 'Take a snapshot of the binder', icon: 'camera', checkCallback: (checking) => { const f = folder(); if (!f || this.binders.problem(f)) return false; if (!checking) void takeFolder(this, f); return true; } });
-		this.addCommand({ id: 'show-binder-snapshots', name: 'Show snapshots of the binder', icon: 'history', checkCallback: (checking) => { const f = folder(); if (!f) return false; if (!checking) new FolderSnapshotsModal(this, f).open(); return true; } });
+		this.addCommand({ id: 'start-revision-pass', name: 'Start revision pass', icon: 'palette', checkCallback: (checking) => { const f = folder(); if (!f || this.binders.problem(f)) return false; if (!checking) void startPass(this, f); return true; } });
+		this.addCommand({ id: 'toggle-revision-colours', name: 'Show revision colours', icon: 'palette', callback: () => togglePasses() });
+		this.addCommand({ id: 'toggle-revision-deletions', name: 'Show revision deletions', icon: 'palette', callback: () => toggleCuts() });
+		this.addCommand({ id: 'revision-pass-options', name: 'Revision pass options...', icon: 'palette', callback: () => new PassOptionsModal(this.app).open() });
+		this.addCommand({ id: 'show-binder-snapshots',name: 'Show snapshots of the binder', icon: 'history', checkCallback: (checking) => { const f = folder(); if (!f) return false; if (!checking) new FolderSnapshotsModal(this, f).open(); return true; } });
 		this.addCommand({ id: 'show-leftover-snapshots', name: 'Show snapshots of notes that are gone', icon: 'history', checkCallback: (checking) => { const f = folder(), b = f ? this.binders.binderOf(f) : null; if (!b || !leftovers(this, b).length) return false; if (!checking) new LeftoversModal(this, b).open(); return true; } });
 	}
 

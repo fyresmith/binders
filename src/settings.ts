@@ -1,6 +1,7 @@
 import { Notice, Platform, PluginSettingTab, Setting, TextComponent, type App } from 'obsidian';
 import type { SettingRow, SettingSection, ToggleRow } from './setting-definitions';
 import type BindersPlugin from './main';
+import { PASS_COUNT, PASS_TEXT, colourRow, cutsRow, shownRow } from './revision/passes';
 import { DEFAULT_SETTINGS, FOCUS_TEXT, FOCUS_TOGGLES, focusToggles, PARAGRAPH_TEXT, PARAGRAPH_TOGGLES, PROPS, SIDE_TEXT, TEXT, TITLE_FROM_OPTIONS, TITLE_FROM_TEXT, TOGGLES, WORDS_OPTIONS, WORDS_TEXT, RECORD_TEXT, type BindersSettings, type FocusToggle, type ParagraphToggle, type Prop, type Toggle } from './settings-data';
 import { TITLE_FROM, type TitleFrom } from './shown-name';
 import { parseGoal } from './focus/session';
@@ -118,6 +119,15 @@ export class BindersSettingTab extends PluginSettingTab {
 					items: [{ type: 'group', items: focusToggles(Platform.isMobile).map((k) => toggle(k, FOCUS_TEXT[k])) }],
 				},
 				{ name: FOCUS_TEXT.focusGoal[0], desc: FOCUS_TEXT.focusGoal[1], aliases: ['daily goal', 'goal'], render: (setting) => { this.goalRow(setting); } },
+				// PROTOTYPE: revision passes (revision/passes.ts keeps these on the device, not in the settings)
+				{
+					type: 'page', name: 'Revision passes', desc: 'The colours of what each revision pass added and took out.', aliases: ['revision', 'colors', 'colours', 'deletions'],
+					items: [{ type: 'group', items: [
+						{ name: PASS_TEXT.shown[0], desc: PASS_TEXT.shown[1], render: (setting) => { shownRow(setting); } },
+						{ name: PASS_TEXT.cuts[0], desc: PASS_TEXT.cuts[1], render: (setting) => { cutsRow(setting); } },
+						...Array.from({ length: PASS_COUNT }, (_, i): SettingRow => ({ name: `Pass ${i + 1}`, render: (setting) => { colourRow(setting, i); } })),
+					] }],
+				},
 				toggle('recordProgress', RECORD_TEXT, { aliases: ['progress', 'history'] }),
 				{ name: 'This device is called', desc: 'How this device is named in the record, so you can tell your devices apart.', visible: () => this.s.recordProgress, render: (setting) => { this.deviceRow(setting); } },
 			] },
